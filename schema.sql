@@ -1,0 +1,58 @@
+DROP TABLE IF EXISTS escrow_events CASCADE;
+DROP TABLE IF EXISTS otp_verifications CASCADE;
+DROP TABLE IF EXISTS payment_otps CASCADE;
+DROP TABLE IF EXISTS payments CASCADE;
+DROP TABLE IF EXISTS orders CASCADE;
+DROP TABLE IF EXISTS stores CASCADE;
+
+CREATE TABLE stores (
+  id BIGSERIAL PRIMARY KEY,
+  name TEXT NOT NULL,
+  phone TEXT NOT NULL UNIQUE,
+  created_at TIMESTAMPTZ DEFAULT NOW()
+);
+
+CREATE TABLE orders (
+  id BIGSERIAL PRIMARY KEY,
+  order_number TEXT NOT NULL UNIQUE,
+  store_id BIGINT NOT NULL REFERENCES stores(id) ON DELETE CASCADE,
+  buyer_phone TEXT NOT NULL,
+  total_amount NUMERIC(12, 2) NOT NULL CHECK (total_amount > 0),
+  currency TEXT NOT NULL DEFAULT 'ETB',
+  order_status TEXT NOT NULL DEFAULT 'PENDING_PAYMENT',
+  created_at TIMESTAMPTZ DEFAULT NOW()
+);
+
+CREATE TABLE payments (
+  id BIGSERIAL PRIMARY KEY,
+  order_id BIGINT NOT NULL REFERENCES orders(id) ON DELETE CASCADE,
+  provider TEXT NOT NULL,
+  tx_ref TEXT NOT NULL UNIQUE,
+  amount NUMERIC(12, 2) NOT NULL,
+  status TEXT NOT NULL DEFAULT 'INITIATED',
+  paid_at TIMESTAMPTZ,
+  created_at TIMESTAMPTZ DEFAULT NOW()
+);
+
+CREATE TABLE otp_verifications (
+  id BIGSERIAL PRIMARY KEY,
+  order_id BIGINT NOT NULL REFERENCES orders(id) ON DELETE CASCADE,
+  phone TEXT NOT NULL,
+  code_hash TEXT NOT NULL,
+  expires_at TIMESTAMPTZ NOT NULL,
+  verified_at TIMESTAMPTZ,
+  attempts INT NOT NULL DEFAULT 0,
+  created_at TIMESTAMPTZ DEFAULT NOW()
+);
+
+CREATE TABLE escrow_events (
+  id BIGSERIAL PRIMARY KEY,
+  order_id BIGINT NOT NULL REFERENCES orders(id) ON DELETE CASCADE,
+  event_type TEXT NOT NULL,
+  note TEXT,
+  created_at TIMESTAMPTZ DEFAULT NOW()
+);
+
+INSERT INTO stores (name, phone)
+VALUES ('Abebe Multi-Vendor Store', '+251911000001')
+ON CONFLICT (phone) DO NOTHING;
