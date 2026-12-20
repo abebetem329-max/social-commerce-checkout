@@ -1,0 +1,5 @@
+
+> social-commerce-webhooks@1.0.0 start
+> node webhook.js
+
+Payment webhook server running
