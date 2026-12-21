@@ -57,7 +57,8 @@ app.post('/checkout/send-otp', async (req, res) => {
       `የክፍያ ማረጋገጫ OTP ለ ${order.order_number} (${order.total_amount} ብር): ${otpCode} (በ5 ደቂቃ ያበቃል)`
     );
 
-    return res.json({
+    return     await sendSmsOtp(phone, otp);
+    res.json({
       ok: true,
       message: 'OTP ተልኳል (በserver.log ይመልከቱ)',
       expires_at: expiresAt,
@@ -65,6 +66,44 @@ app.post('/checkout/send-otp', async (req, res) => {
   } catch (err) {
     console.error(err);
     return res.status(500).json({ error: 'OTP መላክ አልተሳካም' });
+  }
+});
+
+
+app.post('/checkout/verify-otp', async (req, res) => {
+  try {
+    const { order_number, phone, otp } = req.body || {};
+    if (!order_number || !phone || !otp) {
+      return res.status(400).json({ ok: false, error: 'order_number, phone, and otp are required' });
+    }
+    const orderRes = await pool.query('SELECT id FROM orders WHERE order_number = $1', [order_number]);
+    if (!orderRes.rows.length) {
+      return res.status(404).json({ ok: false, error: 'Order not found' });
+    }
+    const orderId = orderRes.rows[0].id;
+    const otpRes = await pool.query(
+      `SELECT id, otp_code, expires_at, is_verified
+       FROM payment_otps
+       WHERE order_id = $1 AND phone = $2
+       ORDER BY id DESC LIMIT 1`,
+      [orderId, phone]
+    );
+    if (!otpRes.rows.length) {
+      return res.status(400).json({ ok: false, verified: false, error: 'OTP not found' });
+    }
+    const row = otpRes.rows[0];
+    if (new Date(row.expires_at) < new Date()) {
+      return res.status(400).json({ ok: false, verified: false, error: 'OTP expired' });
+    }
+    if (String(row.otp_code) !== String(otp).trim()) {
+      await pool.query('UPDATE payment_otps SET attempts = COALESCE(attempts, 0) + 1 WHERE id = $1', [row.id]);
+      return res.status(400).json({ ok: false, verified: false, error: 'Invalid OTP' });
+    }
+    await pool.query('UPDATE payment_otps SET is_verified = true WHERE id = $1', [row.id]);
+    return res.json({ ok: true, verified: true, order_number });
+  } catch (err) {
+    console.error('verify-otp error:', err);
+    return res.status(500).json({ ok: false, error: 'OTP verification failed' });
   }
 });
 
