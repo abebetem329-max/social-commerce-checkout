@@ -101,7 +101,7 @@ app.post('/checkout/verify-otp', async (req, res) => {
     }
     const orderId = orderRes.rows[0].id;
     const otpRes = await pool.query(
-      'SELECT id, otp_hash, otp_code, expires_at, is_verified FROM payment_otps WHERE order_id = $1 AND phone = $2 ORDER BY id DESC LIMIT 1',
+      'SELECT id, otp_hash, expires_at, is_verified FROM payment_otps WHERE order_id = $1 AND phone = $2 ORDER BY id DESC LIMIT 1',
       [orderId, phone]
     );
     if (!otpRes.rows.length) {
@@ -123,7 +123,7 @@ app.post('/checkout/verify-otp', async (req, res) => {
     return res.json({ ok: true, verified: true, order_number });
   } catch (err) {
     console.error('verify-otp error:', err);
-    return res.status(500).json({ ok: false, error: 'OTP verification failed' });
+    return res.status(500).json({ ok: false, error: 'OTP verification failed', detail: err.message });
   }
 });
 
