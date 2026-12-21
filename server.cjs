@@ -34,7 +34,7 @@ app.post('/checkout/send-otp', async (req, res) => {
     }
 
     const orderRes = await pool.query(
-      'SELECT id, total_amount, order_status FROM orders WHERE order_number = $1',
+      'SELECT id, order_number, total_amount, order_status FROM orders WHERE order_number = $1',
       [order_number]
     );
     if (orderRes.rowCount === 0) {
@@ -54,7 +54,7 @@ app.post('/checkout/send-otp', async (req, res) => {
 
     await sendSms(
       phone,
-      `የክፍያ ማረጋገጫ OTP ለ ${order.order_number} (${order.total_amount} ብር): ${otpCode} (በ5 ደቂቃ ያበቃል)`
+      `የክፍያ ማረጋገጫ OTP ለ ${order.order_number || order_number} (${order.total_amount} ብር): ${otpCode} (በ5 ደቂቃ ያበቃል)`
     );
 
     return 
