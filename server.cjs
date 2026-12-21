@@ -57,7 +57,7 @@ app.post('/checkout/send-otp', async (req, res) => {
       `የክፍያ ማረጋገጫ OTP ለ ${order.order_number} (${order.total_amount} ብር): ${otpCode} (በ5 ደቂቃ ያበቃል)`
     );
 
-    return     await sendSmsOtp(phone, otp);
+    return     await sendSmsOtp(phone, otpCode);
     res.json({
       ok: true,
       message: 'OTP ተልኳል (በserver.log ይመልከቱ)',
@@ -316,24 +316,27 @@ async function sendSmsOtp(phone, otp) {
     return { provider: 'console' };
   }
 
-  const body = {
-    from: process.env.AFROMESSAGE_SENDER_ID || '',
-    to: phone,
-    message,
-  };
+  const body = { to: phone, message };
+  if (process.env.AFROMESSAGE_SENDER_ID && process.env.AFROMESSAGE_SENDER_ID.trim()) {
+    body.from = process.env.AFROMESSAGE_SENDER_ID.trim();
+  }
 
   const res = await fetch('https://api.afromessage.com/api/send', {
     method: 'POST',
     headers: {
-      Authorization: 'Bearer ' + process.env.AFROMESSAGE_API_KEY,
+      Authorization: 'Bearer ' + process.env.AFROMESSAGE_API_KEY.trim(),
       'Content-Type': 'application/json',
     },
     body: JSON.stringify(body),
   });
 
-  const data = await res.json().catch(() => ({}));
+  const raw = await res.text();
+  let data = {};
+  try { data = JSON.parse(raw); } catch (_) {}
+  console.log('[AfroMessage response]', res.status, raw);
+
   if (!res.ok || data.acknowledge === 'error') {
-    throw new Error('AfroMessage error: ' + JSON.stringify(data));
+    throw new Error('AfroMessage error (' + res.status + '): ' + raw);
   }
   return { provider: 'afromessage', data };
 }
