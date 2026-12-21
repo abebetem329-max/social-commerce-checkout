@@ -3,93 +3,237 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>OTP Escrow Checkout</title>
+  <title>Checkout — OTP + Escrow</title>
   <style>
-    body { font-family: system-ui, sans-serif; background: #f4f6f8; margin: 0; padding: 20px; }
-    .card { max-width: 440px; margin: 0 auto; background: #fff; border-radius: 12px; padding: 24px; box-shadow: 0 6px 20px rgba(0,0,0,0.08); }
-    h2 { margin-top: 0; font-size: 20px; }
-    label { display: block; margin-top: 12px; font-size: 14px; font-weight: 600; }
-    input, select, button { width: 100%; box-sizing: border-box; margin-top: 6px; padding: 11px; border-radius: 8px; border: 1px solid #cbd5e1; font-size: 15px; }
-    button { background: #0f766e; color: #fff; border: none; font-weight: 600; cursor: pointer; margin-top: 14px; }
-    button.secondary { background: #334155; }
-    button.warn { background: #b45309; }
-    .msg { margin-top: 14px; padding: 12px; border-radius: 8px; background: #f1f5f9; font-size: 13px; white-space: pre-wrap; word-break: break-word; }
-    .row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, sans-serif;
+      background: #f4f6f8;
+      color: #111827;
+      padding: 16px;
+    }
+    .card {
+      max-width: 480px;
+      margin: 0 auto;
+      background: #ffffff;
+      border-radius: 12px;
+      padding: 20px;
+      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.06);
+    }
+    h1 { font-size: 18px; margin: 0 0 14px; }
+    label {
+      display: block;
+      margin-top: 12px;
+      font-size: 14px;
+      font-weight: 600;
+    }
+    input, select {
+      width: 100%;
+      margin-top: 6px;
+      padding: 11px 12px;
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+      font-size: 15px;
+    }
+    button {
+      width: 100%;
+      margin-top: 12px;
+      padding: 12px 14px;
+      border: 0;
+      border-radius: 8px;
+      font-size: 15px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .btn-primary { background: #0f766e; color: #ffffff; }
+    .btn-dark { background: #1f2937; color: #ffffff; }
+    .btn-amber { background: #b45309; color: #ffffff; }
+    .btn-secondary { background: #e5e7eb; color: #111827; }
+    .row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+    #otp_verify_panel {
+      margin-top: 16px;
+      padding: 14px;
+      border: 1px solid #99f6e4;
+      background: #f0fdfa;
+      border-radius: 10px;
+    }
+    #escrow_actions_panel {
+      margin-top: 14px;
+    }
+    .status-msg {
+      margin-top: 10px;
+      font-size: 13px;
+      color: #0f766e;
+      font-weight: 600;
+    }
+    pre {
+      margin-top: 14px;
+      background: #f3f4f6;
+      padding: 12px;
+      border-radius: 8px;
+      font-size: 13px;
+      overflow-x: auto;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
   </style>
 </head>
 <body>
   <div class="card">
-    <h2>የክፍያ ማረጋገጫ (OTP + Escrow)</h2>
+    <h1>Checkout (OTP + Escrow)</h1>
 
-    <label>የትዕዛዝ ቁጥር (Order Number)</label>
+    <label for="order_number">የትዕዛዝ ቁጥር (Order Number)</label>
     <input id="order_number" value="ORD-1001" />
 
-    <label>የገዢ ስልክ ቁጥር (OTP የሚላክበት)</label>
-    <input id="phone" value="+251911000002" />
+    <label for="phone">የገዢ ስልክ ቁጥር (OTP የሚላክበት)</label>
+    <input id="phone" value="+251928647494" />
 
-    <button id="sendOtpBtn" type="button">1. OTP ላክ</button>
+    <button id="btn_send_otp" class="btn-primary" type="button" onclick="sendOtp()">
+      1. OTP ላክ
+    </button>
 
-    <label>የክፍያ አቅራቢ (Provider)</label>
-    <select id="provider">
-      <option value="telebirr">Telebirr</option>
-      <option value="chapa">Chapa</option>
-      <option value="bank">Bank Transfer</option>
-    </select>
+    <div id="otp_status" class="status-msg" style="display:none;"></div>
 
-    <label>የአካውንት / ስልክ ማጣቀሻ (Account Ref)</label>
-    <input id="account_ref" value="0911000002" />
+    <!-- OTP ከተላከ በኋላ ብቻ የሚከፈት መስኮት -->
+    <div id="otp_verify_panel" style="display:none;">
+      <label for="provider">የክፍያ አቅራቢ (Provider)</label>
+      <select id="provider">
+        <option value="Telebirr">Telebirr</option>
+        <option value="CBEBirr">CBEBirr</option>
+        <option value="Chapa">Chapa</option>
+      </select>
 
-    <label>የተላከ 6-አሃዝ OTP ኮድ</label>
-    <input id="otp_code" placeholder="ለምሳሌ 693945" inputmode="numeric" />
+      <label for="account_ref">የአካውንት / ስልክ ማጣቀሻ (Account Ref)</label>
+      <input id="account_ref" value="0928647594" />
 
-    <button id="verifyPayBtn" type="button">2. OTP አረጋግጥ እና ክፍያ ያዝ (Escrow)</button>
+      <label for="otp_code">የተላከ 6-አሃዝ OTP ኮድ</label>
+      <input id="otp_code" placeholder="ለምሳሌ 693945" inputmode="numeric" maxlength="6" />
 
-    <div class="row">
-      <button id="releaseBtn" class="secondary" type="button">Escrow ለሻጭ ልቀቅ</button>
-      <button id="refundBtn" class="warn" type="button">Refund አድርግ</button>
+      <button id="btn_verify_pay" class="btn-primary" type="button" onclick="verifyAndPay()">
+        2. OTP አረጋግጥ እና ክፍያ ያዝ (Escrow)
+      </button>
+
+      <button class="btn-secondary" type="button" onclick="resetOtpFlow()">
+        ቁጥር ቀይር / እንደገና ላክ
+      </button>
     </div>
 
-    <div id="output" class="msg">ዝግጁ ነው። መጀመሪያ "OTP ላክ" ይጫኑ።</div>
+    <!-- ትዕዛዝ ከተፈጠረ በኋላ የሚታዩ Escrow እርምጃዎች -->
+    <div id="escrow_actions_panel" style="display:none;">
+      <div class="row">
+        <button class="btn-dark" type="button" onclick="releaseEscrow()">
+          Escrow ለሻጭ ልቀቅ
+        </button>
+        <button class="btn-amber" type="button" onclick="refundEscrow()">
+          Refund አድርግ
+        </button>
+      </div>
+    </div>
+
+    <pre id="output">{ "status": "ready" }</pre>
   </div>
 
   <script>
-    const out = document.getElementById('output');
     const val = (id) => document.getElementById(id).value.trim();
+    const outEl = document.getElementById("output");
 
-    async function postJson(path, body) {
-      const res = await fetch(path, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(body)
-      });
-      const data = await res.json().catch(() => ({}));
-      out.textContent = JSON.stringify({ status: res.status, ...data }, null, 2);
+    function showOutput(status, payload) {
+      outEl.textContent = JSON.stringify({ status, ...payload }, null, 2);
     }
 
-    document.getElementById('sendOtpBtn').onclick = () =>
-      postJson('/checkout/send-otp', {
-        order_number: val('order_number'),
-        phone: val('phone')
+    async function postJson(url, body) {
+      const res = await fetch(url, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(body),
+      });
+      let data = {};
+      try {
+        data = await res.json();
+      } catch (_) {
+        data = { error: "Invalid JSON response" };
+      }
+      return { ok: res.ok, status: res.status, data };
+    }
+
+    async function sendOtp() {
+      const orderNumber = val("order_number");
+      const phone = val("phone");
+      const btn = document.getElementById("btn_send_otp");
+      const statusEl = document.getElementById("otp_status");
+
+      btn.disabled = true;
+      btn.textContent = "OTP በመላክ ላይ...";
+
+      const { ok, status, data } = await postJson("/checkout/send-otp", {
+        order_number: orderNumber,
+        phone,
       });
 
-    document.getElementById('verifyPayBtn').onclick = () =>
-      postJson('/checkout/verify-and-pay', {
-        order_number: val('order_number'),
-        phone: val('phone'),
-        otp_code: val('otp_code'),
-        provider: val('provider'),
-        account_ref: val('account_ref')
+      btn.disabled = false;
+      btn.textContent = "1. OTP ላክ";
+
+      showOutput(status, data);
+
+      if (ok) {
+        statusEl.style.display = "block";
+        statusEl.textContent = "OTP ተልኳል። እባክዎ ከታች የተከፈተውን 6-አሃዝ ኮድ ያስገቡ።";
+        document.getElementById("otp_verify_panel").style.display = "block";
+        document.getElementById("otp_code").focus();
+      } else {
+        statusEl.style.display = "block";
+        statusEl.textContent = "OTP መላክ አልተሳካም፤ ከታች ያለውን ስህተት ይመልከቱ።";
+      }
+    }
+
+    async function verifyAndPay() {
+      const btn = document.getElementById("btn_verify_pay");
+      btn.disabled = true;
+      btn.textContent = "በማረጋገጥ ላይ...";
+
+      const { ok, status, data } = await postJson("/checkout/verify-and-pay", {
+        order_number: val("order_number"),
+        phone: val("phone"),
+        provider: val("provider"),
+        account_ref: val("account_ref"),
+        otp_code: val("otp_code"),
       });
 
-    document.getElementById('releaseBtn').onclick = () =>
-      postJson('/checkout/release-escrow', {
-        order_number: val('order_number')
-      });
+      btn.disabled = false;
+      btn.textContent = "2. OTP አረጋግጥ እና ክፍያ ያዝ (Escrow)";
 
-    document.getElementById('refundBtn').onclick = () =>
-      postJson('/checkout/refund-escrow', {
-        order_number: val('order_number')
+      showOutput(status, data);
+
+      if (ok) {
+        document.getElementById("escrow_actions_panel").style.display = "block";
+      }
+    }
+
+    async function releaseEscrow() {
+      const { status, data } = await postJson("/checkout/release-escrow", {
+        order_number: val("order_number"),
       });
+      showOutput(status, data);
+    }
+
+    async function refundEscrow() {
+      const { status, data } = await postJson("/checkout/refund-escrow", {
+        order_number: val("order_number"),
+      });
+      showOutput(status, data);
+    }
+
+    function resetOtpFlow() {
+      document.getElementById("otp_verify_panel").style.display = "none";
+      document.getElementById("escrow_actions_panel").style.display = "none";
+      document.getElementById("otp_status").style.display = "none";
+      document.getElementById("otp_code").value = "";
+    }
   </script>
 </body>
 </html>
