@@ -101,7 +101,7 @@ app.post('/checkout/verify-otp', async (req, res) => {
     }
     const orderId = orderRes.rows[0].id;
     const otpRes = await pool.query(
-      'SELECT id, otp_code, expires_at, is_verified FROM payment_otps WHERE order_id = $1 AND phone = $2 ORDER BY id DESC LIMIT 1',
+      'SELECT id, otp_hash, otp_code, expires_at, is_verified FROM payment_otps WHERE order_id = $1 AND phone = $2 ORDER BY id DESC LIMIT 1',
       [orderId, phone]
     );
     if (!otpRes.rows.length) {
@@ -111,10 +111,14 @@ app.post('/checkout/verify-otp', async (req, res) => {
     if (new Date(row.expires_at) < new Date()) {
       return res.status(400).json({ ok: false, verified: false, error: 'OTP expired' });
     }
-    if (String(row.otp_code) !== String(otp).trim()) {
-      await pool.query('UPDATE payment_otps SET attempts = COALESCE(attempts, 0) + 1 WHERE id = $1', [row.id]);
-      return res.status(400).json({ ok: false, verified: false, error: 'Invalid OTP' });
-    }
+    const rawOtp = String(otp || '').trim();
+      const incomingHash = typeof hashOtp === 'function' ? hashOtp(rawOtp) : null;
+      const matchesHash = Boolean(row.otp_hash && incomingHash && incomingHash === row.otp_hash);
+      const matchesCode = Boolean(row.otp_code && String(row.otp_code).trim() === rawOtp);
+      if (!matchesHash && !matchesCode) {
+        await pool.query('UPDATE payment_otps SET attempts = COALESCE(attempts, 0) + 1 WHERE id = $1', [row.id]);
+        return res.status(400).json({ ok: false, verified: false, error: 'Invalid OTP' });
+      }
     await pool.query('UPDATE payment_otps SET is_verified = true WHERE id = $1', [row.id]);
     return res.json({ ok: true, verified: true, order_number });
   } catch (err) {
