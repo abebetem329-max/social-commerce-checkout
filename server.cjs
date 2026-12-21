@@ -57,7 +57,18 @@ app.post('/checkout/send-otp', async (req, res) => {
       `የክፍያ ማረጋገጫ OTP ለ ${order.order_number} (${order.total_amount} ብር): ${otpCode} (በ5 ደቂቃ ያበቃል)`
     );
 
-    return     await sendSmsOtp(phone, otpCode);
+    return 
+    let smsResult = null;
+    try {
+      smsResult = await sendSmsOtp(phone, otpCode);
+    } catch (smsErr) {
+      console.error('[SMS send failed]', smsErr && smsErr.message ? smsErr.message : smsErr);
+      return res.status(502).json({
+        ok: false,
+        error: 'SMS delivery failed',
+        detail: smsErr && smsErr.message ? smsErr.message : String(smsErr),
+      });
+    }
     res.json({
       ok: true,
       message: 'OTP ተልኳል (በserver.log ይመልከቱ)',
@@ -82,10 +93,7 @@ app.post('/checkout/verify-otp', async (req, res) => {
     }
     const orderId = orderRes.rows[0].id;
     const otpRes = await pool.query(
-      `SELECT id, otp_code, expires_at, is_verified
-       FROM payment_otps
-       WHERE order_id = $1 AND phone = $2
-       ORDER BY id DESC LIMIT 1`,
+      'SELECT id, otp_code, expires_at, is_verified FROM payment_otps WHERE order_id = $1 AND phone = $2 ORDER BY id DESC LIMIT 1',
       [orderId, phone]
     );
     if (!otpRes.rows.length) {
@@ -317,9 +325,8 @@ async function sendSmsOtp(phone, otp) {
   }
 
   const body = { to: phone, message };
-  if (process.env.AFROMESSAGE_SENDER_ID && process.env.AFROMESSAGE_SENDER_ID.trim()) {
-    body.from = process.env.AFROMESSAGE_SENDER_ID.trim();
-  }
+  const sender = (process.env.AFROMESSAGE_SENDER_ID || '').trim();
+  if (sender) body.from = sender;
 
   const res = await fetch('https://api.afromessage.com/api/send', {
     method: 'POST',
