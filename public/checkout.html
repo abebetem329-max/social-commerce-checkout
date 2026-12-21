@@ -1,239 +1,121 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="am">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Checkout — OTP + Escrow</title>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>OTP ማረጋገጫ</title>
   <style>
-    * { box-sizing: border-box; }
-    body {
-      margin: 0;
-      font-family: system-ui, -apple-system, sans-serif;
-      background: #f4f6f8;
-      color: #111827;
-      padding: 16px;
-    }
-    .card {
-      max-width: 480px;
-      margin: 0 auto;
-      background: #ffffff;
-      border-radius: 12px;
-      padding: 20px;
-      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.06);
-    }
-    h1 { font-size: 18px; margin: 0 0 14px; }
-    label {
-      display: block;
-      margin-top: 12px;
-      font-size: 14px;
-      font-weight: 600;
-    }
-    input, select {
-      width: 100%;
-      margin-top: 6px;
-      padding: 11px 12px;
-      border: 1px solid #cbd5e1;
-      border-radius: 8px;
-      font-size: 15px;
-    }
-    button {
-      width: 100%;
-      margin-top: 12px;
-      padding: 12px 14px;
-      border: 0;
-      border-radius: 8px;
-      font-size: 15px;
-      font-weight: 600;
-      cursor: pointer;
-    }
-    .btn-primary { background: #0f766e; color: #ffffff; }
-    .btn-dark { background: #1f2937; color: #ffffff; }
-    .btn-amber { background: #b45309; color: #ffffff; }
-    .btn-secondary { background: #e5e7eb; color: #111827; }
-    .row {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 10px;
-    }
-    #otp_verify_panel {
-      margin-top: 16px;
-      padding: 14px;
-      border: 1px solid #99f6e4;
-      background: #f0fdfa;
-      border-radius: 10px;
-    }
-    #escrow_actions_panel {
-      margin-top: 14px;
-    }
-    .status-msg {
-      margin-top: 10px;
-      font-size: 13px;
-      color: #0f766e;
-      font-weight: 600;
-    }
-    pre {
-      margin-top: 14px;
-      background: #f3f4f6;
-      padding: 12px;
-      border-radius: 8px;
-      font-size: 13px;
-      overflow-x: auto;
-      white-space: pre-wrap;
-      word-break: break-word;
-    }
+    body { font-family: system-ui, sans-serif; background: #f4f6f8; margin: 0; padding: 20px; }
+    .card { max-width: 440px; margin: 24px auto; background: #fff; padding: 24px; border-radius: 14px; box-shadow: 0 6px 24px rgba(0,0,0,.07); }
+    label { display: block; font-size: 14px; font-weight: 600; margin: 14px 0 6px; }
+    input { width: 100%; box-sizing: border-box; padding: 12px; border: 1px solid #cbd5e1; border-radius: 10px; font-size: 16px; }
+    button { width: 100%; margin-top: 12px; padding: 12px; border: 0; border-radius: 10px; font-size: 16px; font-weight: 600; cursor: pointer; }
+    .primary { background: #0f766e; color: #fff; }
+    .secondary { background: #e2e8f0; color: #0f172a; }
+    .notice { margin-top: 14px; padding: 12px; border-radius: 10px; font-size: 14px; display: none; }
+    .notice.ok { display: block; background: #ecfdf5; color: #065f46; border: 1px solid #a7f3d0; }
+    .notice.err { display: block; background: #fef2f2; color: #991b1b; border: 1px solid #fecaca; }
+    #otpStep { display: none; margin-top: 16px; padding-top: 16px; border-top: 1px solid #e2e8f0; }
   </style>
 </head>
 <body>
   <div class="card">
-    <h1>Checkout (OTP + Escrow)</h1>
+    <h2>የስልክ OTP ማረጋገጫ</h2>
 
-    <label for="order_number">የትዕዛዝ ቁጥር (Order Number)</label>
-    <input id="order_number" value="ORD-1001" />
+    <div id="phoneStep">
+      <label for="orderNumber">የትዕዛዝ ቁጥር (Order Number)</label>
+      <input id="orderNumber" value="ORD-1001" autocomplete="off" />
 
-    <label for="phone">የገዢ ስልክ ቁጥር (OTP የሚላክበት)</label>
-    <input id="phone" value="+251928647494" />
+      <label for="phone">የገዢ ስልክ ቁጥር</label>
+      <input id="phone" value="+251928647494" inputmode="tel" />
 
-    <button id="btn_send_otp" class="btn-primary" type="button" onclick="sendOtp()">
-      1. OTP ላክ
-    </button>
-
-    <div id="otp_status" class="status-msg" style="display:none;"></div>
-
-    <!-- OTP ከተላከ በኋላ ብቻ የሚከፈት መስኮት -->
-    <div id="otp_verify_panel" style="display:none;">
-      <label for="provider">የክፍያ አቅራቢ (Provider)</label>
-      <select id="provider">
-        <option value="Telebirr">Telebirr</option>
-        <option value="CBEBirr">CBEBirr</option>
-        <option value="Chapa">Chapa</option>
-      </select>
-
-      <label for="account_ref">የአካውንት / ስልክ ማጣቀሻ (Account Ref)</label>
-      <input id="account_ref" value="0928647594" />
-
-      <label for="otp_code">የተላከ 6-አሃዝ OTP ኮድ</label>
-      <input id="otp_code" placeholder="ለምሳሌ 693945" inputmode="numeric" maxlength="6" />
-
-      <button id="btn_verify_pay" class="btn-primary" type="button" onclick="verifyAndPay()">
-        2. OTP አረጋግጥ እና ክፍያ ያዝ (Escrow)
-      </button>
-
-      <button class="btn-secondary" type="button" onclick="resetOtpFlow()">
-        ቁጥር ቀይር / እንደገና ላክ
-      </button>
+      <button id="sendOtpBtn" class="primary" type="button">1. OTP ላክ</button>
     </div>
 
-    <!-- ትዕዛዝ ከተፈጠረ በኋላ የሚታዩ Escrow እርምጃዎች -->
-    <div id="escrow_actions_panel" style="display:none;">
-      <div class="row">
-        <button class="btn-dark" type="button" onclick="releaseEscrow()">
-          Escrow ለሻጭ ልቀቅ
-        </button>
-        <button class="btn-amber" type="button" onclick="refundEscrow()">
-          Refund አድርግ
-        </button>
-      </div>
+    <div id="otpStep">
+      <label for="otpCode">የተላከ 6-አሃዝ OTP ኮድ</label>
+      <input id="otpCode" maxlength="6" inputmode="numeric" placeholder="ለምሳሌ 693945" />
+
+      <button id="verifyOtpBtn" class="primary" type="button">2. OTP አረጋግጥ</button>
+      <button id="changePhoneBtn" class="secondary" type="button">ቁጥር ቀይር / እንደገና ላክ</button>
     </div>
 
-    <pre id="output">{ "status": "ready" }</pre>
+    <div id="notice" class="notice" role="status" aria-live="polite"></div>
   </div>
 
   <script>
-    const val = (id) => document.getElementById(id).value.trim();
-    const outEl = document.getElementById("output");
+    const orderEl = document.getElementById('orderNumber');
+    const phoneEl = document.getElementById('phone');
+    const otpEl = document.getElementById('otpCode');
+    const phoneStep = document.getElementById('phoneStep');
+    const otpStep = document.getElementById('otpStep');
+    const noticeEl = document.getElementById('notice');
 
-    function showOutput(status, payload) {
-      outEl.textContent = JSON.stringify({ status, ...payload }, null, 2);
+    function showNotice(type, text) {
+      noticeEl.className = `notice ${type}`;
+      noticeEl.textContent = text;
     }
 
-    async function postJson(url, body) {
-      const res = await fetch(url, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(body),
-      });
-      let data = {};
+    document.getElementById('sendOtpBtn').addEventListener('click', async () => {
+      const order_number = orderEl.value.trim();
+      const phone = phoneEl.value.trim();
+      if (!order_number || !phone) {
+        return showNotice('err', 'የትዕዛዝ ቁጥር እና የስልክ ቁጥር ያስገቡ።');
+      }
+
       try {
-        data = await res.json();
-      } catch (_) {
-        data = { error: "Invalid JSON response" };
+        const res = await fetch('/checkout/send-otp', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ order_number, phone })
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok || data.ok === false) {
+          return showNotice('err', data.error || 'OTP መላክ አልተሳካም።');
+        }
+        phoneStep.style.display = 'none';
+        otpStep.style.display = 'block';
+        otpEl.value = '';
+        otpEl.focus();
+        showNotice('ok', 'OTP ወደ ስልክዎ ተልኳል። እባክዎ ከታች ያለውን 6-አሃዝ ኮድ ያስገቡ።');
+      } catch (e) {
+        showNotice('err', 'የኔትወርክ ስህተት አጋጥሟል። እንደገና ይሞክሩ።');
       }
-      return { ok: res.ok, status: res.status, data };
-    }
+    });
 
-    async function sendOtp() {
-      const orderNumber = val("order_number");
-      const phone = val("phone");
-      const btn = document.getElementById("btn_send_otp");
-      const statusEl = document.getElementById("otp_status");
+    document.getElementById('verifyOtpBtn').addEventListener('click', async () => {
+      const order_number = orderEl.value.trim();
+      const phone = phoneEl.value.trim();
+      const otp = otpEl.value.trim();
+      if (!otp) return showNotice('err', '6-አሃዝ OTP ኮዱን ያስገቡ።');
 
-      btn.disabled = true;
-      btn.textContent = "OTP በመላክ ላይ...";
+      try {
+        const res = await fetch('/checkout/verify-otp', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ order_number, phone, otp })
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok || data.ok === false || data.verified === false) {
+          return showNotice('err', data.error || 'OTP ማረጋገጥ አልተሳካም።');
+        }
 
-      const { ok, status, data } = await postJson("/checkout/send-otp", {
-        order_number: orderNumber,
-        phone,
-      });
+        sessionStorage.setItem('otp_verified_order', order_number);
+        showNotice('ok', 'OTP ተረጋግጧል። ወደ ክፍያ ገጽ በመመለስ ላይ...');
 
-      btn.disabled = false;
-      btn.textContent = "1. OTP ላክ";
-
-      showOutput(status, data);
-
-      if (ok) {
-        statusEl.style.display = "block";
-        statusEl.textContent = "OTP ተልኳል። እባክዎ ከታች የተከፈተውን 6-አሃዝ ኮድ ያስገቡ።";
-        document.getElementById("otp_verify_panel").style.display = "block";
-        document.getElementById("otp_code").focus();
-      } else {
-        statusEl.style.display = "block";
-        statusEl.textContent = "OTP መላክ አልተሳካም፤ ከታች ያለውን ስህተት ይመልከቱ።";
+        const nextUrl = `/checkout.html?order=${encodeURIComponent(order_number)}&otp_verified=1`;
+        setTimeout(() => { window.location.href = nextUrl; }, 900);
+      } catch (e) {
+        showNotice('err', 'የኔትወርክ ስህተት አጋጥሟል። እንደገና ይሞክሩ።');
       }
-    }
+    });
 
-    async function verifyAndPay() {
-      const btn = document.getElementById("btn_verify_pay");
-      btn.disabled = true;
-      btn.textContent = "በማረጋገጥ ላይ...";
-
-      const { ok, status, data } = await postJson("/checkout/verify-and-pay", {
-        order_number: val("order_number"),
-        phone: val("phone"),
-        provider: val("provider"),
-        account_ref: val("account_ref"),
-        otp_code: val("otp_code"),
-      });
-
-      btn.disabled = false;
-      btn.textContent = "2. OTP አረጋግጥ እና ክፍያ ያዝ (Escrow)";
-
-      showOutput(status, data);
-
-      if (ok) {
-        document.getElementById("escrow_actions_panel").style.display = "block";
-      }
-    }
-
-    async function releaseEscrow() {
-      const { status, data } = await postJson("/checkout/release-escrow", {
-        order_number: val("order_number"),
-      });
-      showOutput(status, data);
-    }
-
-    async function refundEscrow() {
-      const { status, data } = await postJson("/checkout/refund-escrow", {
-        order_number: val("order_number"),
-      });
-      showOutput(status, data);
-    }
-
-    function resetOtpFlow() {
-      document.getElementById("otp_verify_panel").style.display = "none";
-      document.getElementById("escrow_actions_panel").style.display = "none";
-      document.getElementById("otp_status").style.display = "none";
-      document.getElementById("otp_code").value = "";
-    }
+    document.getElementById('changePhoneBtn').addEventListener('click', () => {
+      otpStep.style.display = 'none';
+      phoneStep.style.display = 'block';
+      noticeEl.className = 'notice';
+      noticeEl.textContent = '';
+    });
   </script>
 </body>
 </html>
