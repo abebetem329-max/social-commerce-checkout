@@ -54,7 +54,7 @@ app.post('/checkout/send-otp', async (req, res) => {
 
     await sendSms(
       phone,
-      `የክፍያ ማረጋገጫ OTP ለ ${order_number} (${order.total_amount} ብር): ${otpCode} (በ5 ደቂቃ ያበቃል)`
+      `የክፍያ ማረጋገጫ OTP ለ ${order.order_number} (${order.total_amount} ብር): ${otpCode} (በ5 ደቂቃ ያበቃል)`
     );
 
     return res.json({
