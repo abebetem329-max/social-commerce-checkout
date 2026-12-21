@@ -328,6 +328,10 @@ async function sendSmsOtp(phone, otp) {
   const sender = (process.env.AFROMESSAGE_SENDER_ID || '').trim();
   if (sender) body.from = sender;
 
+  const signal = typeof AbortSignal !== 'undefined' && AbortSignal.timeout
+    ? AbortSignal.timeout(12000)
+    : undefined;
+
   const res = await fetch('https://api.afromessage.com/api/send', {
     method: 'POST',
     headers: {
@@ -335,6 +339,7 @@ async function sendSmsOtp(phone, otp) {
       'Content-Type': 'application/json',
     },
     body: JSON.stringify(body),
+    signal,
   });
 
   const raw = await res.text();
