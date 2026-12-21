@@ -70,7 +70,7 @@
           body: JSON.stringify({ order_number, phone })
         });
         const data = await res.json().catch(() => ({}));
-        if (!res.ok || data.ok === false) {
+        if (!res.ok || data.error) {
           return showNotice('err', data.error || 'OTP መላክ አልተሳካም።');
         }
         phoneStep.style.display = 'none';
