@@ -267,4 +267,36 @@ app.post("/checkout/refund-escrow", async (req, res) => {
 });
 
 const port = process.env.PORT || 3000;
+
+async function sendSmsOtp(phone, otp) {
+  const provider = (process.env.SMS_PROVIDER || 'console').toLowerCase();
+  const message = 'የክፍያ ማረጋገጫ OTP ኮድዎ: ' + otp + ' (ለ5 ደቂቃ ያገለግላል)።';
+
+  if (provider !== 'afromessage' || !process.env.AFROMESSAGE_API_KEY) {
+    console.log('[SMS:console -> ' + phone + '] OTP: ' + otp);
+    return { provider: 'console' };
+  }
+
+  const body = {
+    from: process.env.AFROMESSAGE_SENDER_ID || '',
+    to: phone,
+    message,
+  };
+
+  const res = await fetch('https://api.afromessage.com/api/send', {
+    method: 'POST',
+    headers: {
+      Authorization: 'Bearer ' + process.env.AFROMESSAGE_API_KEY,
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify(body),
+  });
+
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok || data.acknowledge === 'error') {
+    throw new Error('AfroMessage error: ' + JSON.stringify(data));
+  }
+  return { provider: 'afromessage', data };
+}
+
 app.listen(port, () => console.log(`Server running on port ${port}`));
