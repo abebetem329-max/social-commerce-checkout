@@ -123,7 +123,7 @@ app.post('/checkout/verify-otp', async (req, res) => {
     return res.json({ ok: true, verified: true, order_number });
   } catch (err) {
     console.error('verify-otp error:', err);
-    return res.status(500).json({ ok: false, error: 'OTP verification failed', detail: err.message });
+    return res.status(500).json({ ok: false, error: 'OTP verification failed', code: err.code, detail: err.message });
   }
 });
 
