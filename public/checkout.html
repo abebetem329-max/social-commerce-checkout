@@ -67,7 +67,17 @@
     .notice.ok { display: block; background: #ecfdf5; color: #065f46; border: 1px solid #a7f3d0; }
     .notice.err { display: block; background: #fef2f2; color: #991b1b; border: 1px solid #fecaca; }
     .meta { font-size: 12px; color: #64748b; margin-top: 12px; }
-  </style>
+  
+.otp-countdown{margin-top:12px;padding:10px 12px;border-radius:10px;background:#f3f6f5;border:1px solid #d5e2dd;display:none}
+.otp-countdown.active{display:block}
+.otp-countdown-head{display:flex;justify-content:space-between;align-items:center;font-size:13px;font-weight:600;color:#114b3f;margin-bottom:6px}
+.otp-progress-track{width:100%;height:6px;border-radius:999px;background:#dce7e3;overflow:hidden}
+.otp-progress-bar{height:100%;width:100%;background:linear-gradient(90deg,#116452,#1f9d7e);transition:width .25s linear,background-color .3s ease}
+.otp-countdown.warning .otp-progress-bar{background:#c97a16}
+.otp-countdown.expired .otp-progress-bar{background:#b83227}
+.fade-out-msg{opacity:0;transform:translateY(-4px);transition:opacity .45s ease,transform .45s ease}
+
+</style>
 </head>
 <body>
   <main class="card">
@@ -94,6 +104,15 @@
 
     <div id="notice" class="notice"></div>
     <div id="debugMeta" class="meta"></div>
+<div id="otpCountdown" class="otp-countdown" aria-live="polite">
+  <div class="otp-countdown-head">
+    <span id="otpCountdownLabel">የOTP ማብቂያ ቆጠራ</span>
+    <span id="otpCountdownTimer">05:00</span>
+  </div>
+  <div class="otp-progress-track">
+    <div id="otpCountdownBar" class="otp-progress-bar"></div>
+  </div>
+</div>
   </main>
 
   <script>
@@ -215,5 +234,111 @@
       noticeEl.textContent = '';
     });
   </script>
+<script>
+(() => {
+  let otpTimerId = null;
+  let resendBtnTimerId = null;
+
+  function formatMmSs(sec) {
+    const s = Math.max(0, Math.floor(sec));
+    const m = String(Math.floor(s / 60)).padStart(2, '0');
+    const r = String(s % 60).padStart(2, '0');
+    return `${m}:${r}`;
+  }
+
+  function startOtpCountdown(expiresAtIso) {
+    const box = document.getElementById('otpCountdown');
+    const timerEl = document.getElementById('otpCountdownTimer');
+    const labelEl = document.getElementById('otpCountdownLabel');
+    const barEl = document.getElementById('otpCountdownBar');
+    if (!box || !timerEl || !barEl) return;
+
+    if (otpTimerId) clearInterval(otpTimerId);
+    const expiresMs = expiresAtIso ? Date.parse(expiresAtIso) : (Date.now() + 5 * 60 * 1000);
+    const totalMs = Math.max(1000, expiresMs - Date.now());
+
+    box.classList.add('active');
+    box.classList.remove('warning', 'expired');
+
+    const tick = () => {
+      const leftMs = expiresMs - Date.now();
+      const pct = Math.max(0, Math.min(100, (leftMs / totalMs) * 100));
+      barEl.style.width = `${pct}%`;
+
+      if (leftMs <= 0) {
+        timerEl.textContent = '00:00';
+        if (labelEl) labelEl.textContent = 'OTP አብቅቷል — እንደገና ይላኩ';
+        box.classList.remove('warning');
+        box.classList.add('expired');
+        clearInterval(otpTimerId);
+        return;
+      }
+
+      timerEl.textContent = formatMmSs(leftMs / 1000);
+      if (labelEl) labelEl.textContent = 'የOTP ማብቂያ ቆጠራ';
+      box.classList.toggle('warning', leftMs <= 60000);
+    };
+
+    tick();
+    otpTimerId = setInterval(tick, 250);
+  }
+
+  function startResendCooldown(seconds = 30) {
+    const resendBtn = Array.from(document.querySelectorAll('button')).find(
+      (b) => /እንደገና|resend/i.test(b.textContent || '')
+    );
+    if (!resendBtn) return;
+    if (resendBtnTimerId) clearInterval(resendBtnTimerId);
+
+    const baseText = resendBtn.dataset.baseText || resendBtn.textContent.trim();
+    resendBtn.dataset.baseText = baseText;
+    let left = seconds;
+    resendBtn.disabled = true;
+    resendBtn.textContent = `${baseText} (${left}s)`;
+
+    resendBtnTimerId = setInterval(() => {
+      left -= 1;
+      if (left <= 0) {
+        clearInterval(resendBtnTimerId);
+        resendBtn.disabled = false;
+        resendBtn.textContent = baseText;
+      } else {
+        resendBtn.textContent = `${baseText} (${left}s)`;
+      }
+    }, 1000);
+  }
+
+  function fadeOutSendOtpBanner() {
+    const debugEl = document.getElementById('debugMeta');
+    if (!debugEl) return;
+    setTimeout(() => {
+      debugEl.classList.add('fade-out-msg');
+      setTimeout(() => {
+        if (/send-otp HTTP 200/i.test(debugEl.textContent || '')) {
+          debugEl.textContent = '';
+        }
+        debugEl.classList.remove('fade-out-msg');
+      }, 500);
+    }, 2200);
+  }
+
+  const origFetch = window.fetch.bind(window);
+  window.fetch = async (...args) => {
+    const res = await origFetch(...args);
+    const url = typeof args[0] === 'string' ? args[0] : (args[0]?.url || '');
+    if (url.includes('/checkout/send-otp') && res.ok) {
+      const clone = res.clone();
+      clone.json().then((data) => {
+        if (data && data.ok) {
+          startOtpCountdown(data.expires_at);
+          startResendCooldown(30);
+          fadeOutSendOtpBanner();
+        }
+      }).catch(() => {});
+    }
+    return res;
+  };
+})();
+</script>
 </body>
 </html>
