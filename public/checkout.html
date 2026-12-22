@@ -472,5 +472,26 @@ window.__applyDevOtp = applyDevOtp;
   };
 })();
 </script>
+<script>
+(function () {
+  const params = new URLSearchParams(location.search);
+  if (params.get("verified") !== "1") return;
+  window.addEventListener("DOMContentLoaded", () => {
+    const otpTable = document.getElementById("otp-table");
+    if (otpTable) otpTable.style.display = "none";
+    document.querySelectorAll("button").forEach((btn) => {
+      if (/OTP|ላክ|አረጋግጥ/i.test(btn.textContent || "")) btn.style.display = "none";
+    });
+    const orderNo = params.get("order_number");
+    const box = document.createElement("div");
+    box.id = "__otpVerifiedBanner";
+    box.style.cssText = "padding:14px 16px;margin:12px 0;border-radius:10px;background:#ecfdf5;border:1px solid #10b981;color:#065f46;font-weight:600;";
+    box.textContent = orderNo
+      ? "OTP ተረጋግጧል (ትዕዛዝ #" + orderNo + ")። ወደ ክፍያ ማረጋገጫ ዝግጁ ነው።"
+      : "OTP ተረጋግጧል! ወደ ክፍያ ማረጋገጫ ዝግጁ ነው።";
+    (document.querySelector("main") || document.body).prepend(box);
+  });
+})();
+</script>
 </body>
 </html>
