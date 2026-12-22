@@ -633,5 +633,59 @@ window.__applyDevOtp = applyDevOtp;
   });
 })();
 </script>
+<script id="__fixCountdownAndVerify">
+(function () {
+  let serverTimer = null;
+
+  function startCountdownFromSeconds(sec) {
+    if (serverTimer) clearInterval(serverTimer);
+    let left = Math.max(1, Math.min(300, Number(sec) || 300));
+    const label = document.getElementById("otpCountdownLabel");
+    const bar = document.querySelector("#otpCountdown .bar, #otpCountdown progress, .countdown-bar");
+
+    function render() {
+      const m = String(Math.floor(left / 60)).padStart(2, "0");
+      const s = String(left % 60).padStart(2, "0");
+      const textEl = Array.from(document.querySelectorAll("#otpCountdown *")).find((el) =>
+        /^\d{2}:\d{2}$/.test((el.textContent || "").trim())
+      );
+      if (textEl) textEl.textContent = m + ":" + s;
+      if (label && left > 0) label.textContent = "የOTP ማብቂያ ቆጠራ (" + m + ":" + s + ")";
+      if (bar && bar.style) bar.style.width = Math.max(5, Math.round((left / 300) * 100)) + "%";
+      if (left <= 0) {
+        clearInterval(serverTimer);
+      } else {
+        left -= 1;
+      }
+    }
+    render();
+    serverTimer = setInterval(render, 1000);
+  }
+
+  const origFetch = window.fetch.bind(window);
+  window.fetch = async (...args) => {
+    const res = await origFetch(...args);
+    const url = typeof args[0] === "string" ? args[0] : (args[0] && args[0].url) || "";
+    if (url.includes("/checkout/send-otp") && res.ok) {
+      const data = await res.clone().json().catch(() => ({}));
+      const expMs = data.expires_at ? Date.parse(data.expires_at) : NaN;
+      const diffSec = Number.isFinite(expMs) ? Math.round((expMs - Date.now()) / 1000) : 300;
+      startCountdownFromSeconds(diffSec > 10 && diffSec <= 600 ? diffSec : 300);
+    }
+    return res;
+  };
+
+  window.addEventListener("DOMContentLoaded", () => {
+    const verifyBtn = document.getElementById("verifyOtpBtn");
+    if (verifyBtn) {
+      verifyBtn.disabled = false;
+      const obs = new MutationObserver(() => {
+        if (verifyBtn.disabled && !verifyBtn.dataset.verifying) verifyBtn.disabled = false;
+      });
+      obs.observe(verifyBtn, { attributes: true, attributeFilter: ["disabled"] });
+    }
+  });
+})();
+</script>
 </body>
 </html>
