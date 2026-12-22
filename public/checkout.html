@@ -114,17 +114,11 @@
     padding: 0 !important;
   }
 </style>
-<style id="__cleanStepVisibility">
-  #__forceEscrowPanelOnVerify { display: none !important; }
-  #otpStep,
-  #otp2Step,
-  [data-step="otp2"],
-  #__payStepPanel,
-  #payStep,
-  #paymentStep,
-  #escrowPanel {
-    display: none;
-  }
+<style id="__finalCheckoutGuardStyle">
+  #__payStepPanel, #payStep, #paymentStep, #escrowPanel,
+  [data-step="payment"], [id*="escrow" i] { display: none; }
+  body:not(.otp-sent) #otp2Step,
+  body:not(.otp-sent) [data-step="otp2"] { display: none !important; }
 </style>
 </head>
 <body>
@@ -479,245 +473,6 @@ function applyDevOtp(data) {
 window.__applyDevOtp = applyDevOtp;
 </script>
 
-<script id="__cleanSendOtpHandler">
-(function () {
-  function showOtpUi() {
-    const phoneStepEl = document.getElementById("phoneStep");
-    const otpStepEl = document.getElementById("otpStep");
-    if (phoneStepEl) phoneStepEl.style.display = "none";
-    if (otpStepEl) {
-      otpStepEl.style.display = "block";
-      otpStepEl.classList.remove("hidden", "d-none");
-    }
-    const otpInputEl = document.getElementById("otpInput");
-    if (otpInputEl) {
-      otpInputEl.value = "";
-      otpInputEl.style.display = otpInputEl.style.display || "";
-    }
-    const firstDigit = document.querySelector("#otp-table input, .otp-digit");
-    if (firstDigit) firstDigit.focus();
-    else if (otpInputEl) otpInputEl.focus();
-  }
-
-  window.addEventListener("DOMContentLoaded", () => {
-    const btn = document.getElementById("sendOtpBtn");
-    if (!btn) return;
-    btn.addEventListener("click", async (e) => {
-      e.preventDefault();
-      e.stopImmediatePropagation();
-      const orderEl = document.getElementById("orderNumber");
-      const phoneEl = document.getElementById("phone");
-      const noticeEl = document.getElementById("notice");
-      const order_number = (orderEl && orderEl.value || "").trim();
-      const phone = (phoneEl && phoneEl.value || "").trim();
-      if (!order_number || !phone) {
-        if (noticeEl) {
-          noticeEl.className = "notice err";
-          noticeEl.textContent = "የትዕዛዝ ቁጥር እና ስልክ ያስገቡ።";
-        }
-        return;
-      }
-      btn.disabled = true;
-      try {
-        const res = await fetch("/checkout/send-otp", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ order_number, phone })
-        });
-        const data = await res.json().catch(() => ({}));
-        if (!res.ok) {
-          if (noticeEl) {
-            noticeEl.className = "notice err";
-            noticeEl.textContent = data.error || data.message || ("HTTP " + res.status);
-          }
-          return;
-        }
-        if (noticeEl) {
-          noticeEl.className = "notice ok";
-          noticeEl.textContent = data.message || "OTP ተልኳል።";
-        }
-        showOtpUi();
-      } catch (err) {
-        if (noticeEl) {
-          noticeEl.className = "notice err";
-          noticeEl.textContent = "የኔትወርክ ስህተት: " + (err && err.message ? err.message : err);
-        }
-      } finally {
-        btn.disabled = false;
-      }
-    }, true);
-  });
-})();
-</script>
-<script id="__consoleOtpUi">
-(function () {
-  window.addEventListener("DOMContentLoaded", () => {
-    const sendBtn = document.getElementById("sendOtpBtn");
-    if (!sendBtn) return;
-
-    const anchor = sendBtn.parentElement || document.body;
-    const banner = document.createElement("div");
-    banner.id = "__consoleOtpBanner";
-    banner.style.cssText = "display:none;margin:14px 0;padding:10px 14px;border-radius:10px;background:#fef3c7;border:1px solid #f59e0b;color:#78350f;font-weight:600;font-size:0.9rem;";
-    sendBtn.insertAdjacentElement("afterend", banner);
-
-    let box = document.getElementById("__otpVerifyBox");
-    if (!box) {
-      box = document.createElement("div");
-      box.id = "__otpVerifyBox";
-      box.style.cssText = "margin:14px 0;padding:14px;border-radius:12px;border:1px solid #cbd5e1;background:#f8fafc;";
-      box.innerHTML = `
-        <label style="display:block;font-size:0.85rem;font-weight:600;margin-bottom:6px;">የ6-አሃዝ OTP ኮድ</label>
-        <input id="__otpCodeInput" type="text" inputmode="numeric" maxlength="6" placeholder="123456"
-          style="width:100%;padding:11px;border-radius:8px;border:1px solid #94a3b8;font-size:1.1rem;letter-spacing:0.25em;text-align:center;margin-bottom:10px;" />
-        <button id="__verifyOtpBtn" type="button"
-          style="width:100%;padding:11px;border:0;border-radius:8px;background:#0f766e;color:#fff;font-weight:700;">2. OTP አረጋግጥ</button>
-        <div id="__verifyOtpMsg" style="margin-top:8px;font-size:0.88rem;"></div>
-      `;
-      banner.insertAdjacentElement("afterend", box);
-    }
-
-    const origFetch = window.fetch.bind(window);
-    window.fetch = async (...args) => {
-      const res = await origFetch(...args);
-      const url = typeof args[0] === "string" ? args[0] : (args[0] && args[0].url) || "";
-      if (url.includes("/checkout/send-otp")) {
-        const clone = res.clone();
-        const data = await clone.json().catch(() => ({}));
-        const code = data.dev_otp || data.otp_code || data.otp || "";
-        banner.style.display = "block";
-        banner.textContent = code
-          ? "Console OTP: " + code
-          : (data.message || "OTP ተልኳል — ኮዱን ከRender Logs ይመልከቱ።");
-        const inp = document.getElementById("__otpCodeInput");
-        if (inp) inp.focus();
-      }
-      return res;
-    };
-
-    document.getElementById("__verifyOtpBtn").addEventListener("click", async () => {
-      const order_number = (document.getElementById("orderNumber")?.value || "").trim();
-      const phone = (document.getElementById("phone")?.value || "").trim();
-      const otp = (document.getElementById("__otpCodeInput")?.value || "").trim();
-      const msgEl = document.getElementById("__verifyOtpMsg");
-      if (!otp) {
-        msgEl.style.color = "#b91c1c";
-        msgEl.textContent = "የ6-አሃዝ OTP ያስገቡ።";
-        return;
-      }
-      msgEl.style.color = "#334155";
-      msgEl.textContent = "እየተረጋገጠ ነው...";
-      try {
-        const res = await fetch("/checkout/verify-otp", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ order_number, phone, otp })
-        });
-        const data = await res.json().catch(() => ({}));
-        if (!res.ok || data.ok === false || data.verified === false) {
-          msgEl.style.color = "#b91c1c";
-          msgEl.textContent = data.error || data.message || ("HTTP " + res.status);
-          return;
-        }
-        window.__lastVerifiedOtp = otp;
-        window.__currentOrderNumber = order_number;
-        window.__currentPhone = phone;
-        msgEl.style.color = "#065f46";
-        msgEl.textContent = "OTP ተረጋግጧል! ወደ ክፍያ እየተሸጋገረ ነው...";
-        if (typeof window.__afterOtpVerified === "function") {
-          window.__afterOtpVerified({ order_number, phone, otp_code: otp });
-        } else if (typeof window.__openPaymentStep === "function") {
-          window.__openPaymentStep();
-        }
-      } catch (e) {
-        msgEl.style.color = "#b91c1c";
-        msgEl.textContent = e.message || String(e);
-      }
-    });
-  });
-})();
-</script>
-<script id="__cleanVerifyOtpHandler">
-(function () {
-  function readOtpCode() {
-    const cells = Array.from(document.querySelectorAll("#otp-table input, .otp-digit, input[maxlength='1']"));
-    const joined = cells.map((el) => (el.value || "").trim()).join("");
-    if (joined.length === 6) return joined;
-    const inp = document.getElementById("otpInput") || document.getElementById("__otpCodeInput");
-    if (inp && inp.value.trim()) return inp.value.trim();
-    const banner = document.body.innerText.match(/Test OTP[^:]*:\s*(\d{6})/i);
-    return banner ? banner[1] : "";
-  }
-
-  window.addEventListener("DOMContentLoaded", () => {
-    const btn = document.getElementById("verifyOtpBtn");
-    if (!btn || btn.dataset.verifyBound === "1") return;
-    btn.dataset.verifyBound = "1";
-
-    btn.addEventListener("click", async (e) => {
-      e.preventDefault();
-      e.stopImmediatePropagation();
-
-      const order_number = (document.getElementById("orderNumber")?.value || window.__currentOrderNumber || "").trim();
-      const phone = (document.getElementById("phone")?.value || window.__currentPhone || "").trim();
-      const otp = readOtpCode();
-      const noticeEl = document.getElementById("notice");
-
-      if (!order_number || !phone || otp.length < 4) {
-        if (noticeEl) {
-          noticeEl.className = "notice err";
-          noticeEl.textContent = "የ6-አሃዝ OTP ኮድ ያስገቡ።";
-        }
-        return;
-      }
-
-      btn.disabled = true;
-      if (noticeEl) {
-        noticeEl.className = "notice ok";
-        noticeEl.textContent = "OTP እየተረጋገጠ ነው...";
-      }
-
-      try {
-        const res = await fetch("/checkout/verify-otp", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ order_number, phone, otp })
-        });
-        const data = await res.json().catch(() => ({}));
-        if (!res.ok || data.ok === false || data.verified === false) {
-          if (noticeEl) {
-            noticeEl.className = "notice err";
-            noticeEl.textContent = data.error || data.message || ("HTTP " + res.status);
-          }
-          return;
-        }
-
-        window.__lastVerifiedOtp = otp;
-        window.__currentOrderNumber = order_number;
-        window.__currentPhone = phone;
-
-        if (noticeEl) {
-          noticeEl.className = "notice ok";
-          noticeEl.textContent = "OTP ተረጋግጧል! ወደ Escrow ክፍያ እየተሸጋገረ ነው...";
-        }
-
-        if (typeof window.__afterOtpVerified === "function") {
-          window.__afterOtpVerified({ order_number, phone, otp_code: otp });
-        } else if (typeof window.__openPaymentStep === "function") {
-          window.__openPaymentStep();
-        }
-      } catch (err) {
-        if (noticeEl) {
-          noticeEl.className = "notice err";
-          noticeEl.textContent = "የኔትወርክ ስህተት: " + (err && err.message ? err.message : err);
-        }
-      } finally {
-        btn.disabled = false;
-      }
-    }, true);
-  });
-})();
-</script>
 <script id="__syncOtpGridToInput">
 (function () {
   window.addEventListener("DOMContentLoaded", () => {
@@ -756,56 +511,51 @@ window.__applyDevOtp = applyDevOtp;
 })();
 </script>
 
-<script id="__cleanEscrowTransition">
+<script id="__finalCheckoutGuardScript">
 (function () {
-  function getEscrowPanels() {
-    return [
+  function setOtpSentState() {
+    document.body.classList.add("otp-sent");
+    ["otpStep", "otp2Step"].forEach((id) => {
+      const el = document.getElementById(id);
+      if (el) { el.style.display = "block"; el.classList.remove("hidden", "d-none"); }
+    });
+  }
+
+  function openEscrow() {
+    const panels = [
       document.getElementById("__payStepPanel"),
       document.getElementById("payStep"),
       document.getElementById("paymentStep"),
       document.getElementById("escrowPanel"),
-      document.querySelector('[id*="escrow" i], [id*="payment-step" i], [data-step="payment"]')
+      document.querySelector('[data-step="payment"]')
     ].filter(Boolean);
-  }
-
-  function hideOtpSteps() {
-    ["otpStep", "otp2Step"].forEach((id) => {
-      const el = document.getElementById(id);
-      if (el) el.style.display = "none";
-    });
-    document.querySelectorAll('[data-step="otp2"]').forEach((el) => {
-      el.style.display = "none";
-    });
-  }
-
-  function showEscrowPanel() {
-    const panels = getEscrowPanels();
-    panels.forEach((el) => {
-      el.style.display = "block";
-      el.classList.remove("hidden", "d-none");
-    });
+    panels.forEach((el) => { el.style.display = "block"; el.classList.remove("hidden", "d-none"); });
     if (typeof window.__openPaymentStep === "function") {
       try { window.__openPaymentStep(); } catch (_) {}
     }
-    if (panels.length) hideOtpSteps();
+    if (panels.length) {
+      ["otpStep", "otp2Step"].forEach((id) => {
+        const el = document.getElementById(id);
+        if (el) el.style.display = "none";
+      });
+    }
   }
 
   const origFetch = window.fetch.bind(window);
   window.fetch = async (...args) => {
     const res = await origFetch(...args);
     const url = typeof args[0] === "string" ? args[0] : (args[0] && args[0].url) || "";
-    if (url.includes("/checkout/verify-otp") && res.ok) {
+    if (res.ok) {
       const data = await res.clone().json().catch(() => ({}));
-      if (data.ok !== false && data.verified !== false) {
-        setTimeout(showEscrowPanel, 150);
+      if (url.includes("/checkout/send-otp") && data.ok !== false) {
+        setTimeout(setOtpSentState, 100);
+      }
+      if (url.includes("/checkout/verify-otp") && data.ok !== false && data.verified !== false) {
+        setTimeout(openEscrow, 150);
       }
     }
     return res;
   };
-
-  window.addEventListener("DOMContentLoaded", () => {
-    hideOtpSteps();
-  });
 })();
 </script>
 </body>
