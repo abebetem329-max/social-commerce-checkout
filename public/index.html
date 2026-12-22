@@ -12,16 +12,24 @@
     label { display: block; font-size: .85rem; font-weight: 600; margin: 12px 0 5px; }
     input, select { width: 100%; box-sizing: border-box; padding: 11px 12px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 1rem; }
     button { width: 100%; margin-top: 18px; padding: 12px; border: 0; border-radius: 9px; background: #0f766e; color: #fff; font-size: 1rem; font-weight: 700; cursor: pointer; }
+    button.secondary { background: #e2e8f0; color: #0f172a; margin-top: 10px; }
     button:disabled { opacity: .6; cursor: not-allowed; }
     .notice { margin-top: 14px; padding: 12px; border-radius: 8px; font-size: .92rem; display: none; white-space: pre-wrap; }
     .notice.ok { display: block; background: #dcfce7; color: #14532d; }
     .notice.err { display: block; background: #fee2e2; color: #7f1d1d; }
+
+    /* Top-up OTP modal */
+    .modal-backdrop { position: fixed; inset: 0; background: rgba(15,23,42,.55); display: none; align-items: center; justify-content: center; padding: 16px; z-index: 999; }
+    .modal-backdrop.open { display: flex; }
+    .modal { width: 100%; max-width: 400px; background: #fff; border-radius: 14px; padding: 22px; box-shadow: 0 18px 40px rgba(15,23,42,.25); }
+    .modal h2 { margin: 0 0 6px; font-size: 1.15rem; color: #0f5132; }
+    .console-otp { margin: 10px 0 14px; padding: 10px 12px; border-radius: 8px; background: #f0fdf4; border: 1px solid #86efac; color: #14532d; font-weight: 700; font-size: .95rem; }
   </style>
 </head>
 <body>
   <main class="card">
     <h1>Escrow ክፍያ ማረጋገጫ</h1>
-    <p class="sub">ትዕዛዝ ቁጥር፣ ስልክ፣ OTP እና የክፍያ መለያ በማስገባት በቀጥታ ያረጋግጡ።</p>
+    <p class="sub">Verify & Pay ሲጫኑ OTP ይላካል፤ በTop-Up መስኮት ካረጋገጡ በኋላ ክፍያ ይጠናቀቃል።</p>
 
     <form id="payForm">
       <label for="order_number">የትዕዛዝ ቁጥር (Order Number)</label>
@@ -29,9 +37,6 @@
 
       <label for="phone">ስልክ ቁጥር</label>
       <input id="phone" name="phone" value="+251954274185" required />
-
-      <label for="otp_code">6-አሃዝ OTP ኮድ</label>
-      <input id="otp_code" name="otp_code" inputmode="numeric" maxlength="6" placeholder="123456" required />
 
       <label for="provider">የክፍያ አቅራቢ</label>
       <select id="provider" name="provider">
@@ -48,48 +53,134 @@
     <div id="notice" class="notice"></div>
   </main>
 
+  <div id="otpModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="otpTitle">
+    <div class="modal">
+      <h2 id="otpTitle">OTP ማረጋገጫ (Top-Up)</h2>
+      <p class="sub" style="margin-bottom:8px;">ከconsole የመጣው OTP ከታች ታይቷል። አረጋግጠው ክፍያውን ያጠናቅቁ።</p>
+      <div id="consoleOtpBox" class="console-otp">Console OTP: —</div>
+
+      <label for="modalOtpInput">6-አሃዝ OTP ኮድ</label>
+      <input id="modalOtpInput" inputmode="numeric" maxlength="6" placeholder="123456" />
+
+      <button id="confirmOtpPayBtn" type="button">OTP አረጋግጥ እና ክፍያ ፈጽም</button>
+      <button id="closeModalBtn" class="secondary" type="button">ሰርዝ</button>
+      <div id="modalNotice" class="notice"></div>
+    </div>
+  </div>
+
   <script>
     const params = new URLSearchParams(location.search);
     if (params.get("order_number")) document.getElementById("order_number").value = params.get("order_number");
     if (params.get("phone")) document.getElementById("phone").value = params.get("phone");
 
     const form = document.getElementById("payForm");
-    const btn = document.getElementById("submitBtn");
+    const submitBtn = document.getElementById("submitBtn");
     const notice = document.getElementById("notice");
+
+    const otpModal = document.getElementById("otpModal");
+    const consoleOtpBox = document.getElementById("consoleOtpBox");
+    const modalOtpInput = document.getElementById("modalOtpInput");
+    const confirmOtpPayBtn = document.getElementById("confirmOtpPayBtn");
+    const closeModalBtn = document.getElementById("closeModalBtn");
+    const modalNotice = document.getElementById("modalNotice");
+
+    let pendingPayload = null;
+
+    function showNotice(el, type, text) {
+      el.className = "notice " + type;
+      el.textContent = text;
+    }
+
+    function openModal(devOtp) {
+      modalNotice.className = "notice";
+      modalNotice.textContent = "";
+      if (devOtp) {
+        consoleOtpBox.textContent = "Console OTP: " + devOtp;
+        modalOtpInput.value = String(devOtp);
+      } else {
+        consoleOtpBox.textContent = "Console OTP: በRender Logs ይመልከቱ";
+        modalOtpInput.value = "";
+      }
+      otpModal.classList.add("open");
+      modalOtpInput.focus();
+    }
+
+    function closeModal() {
+      otpModal.classList.remove("open");
+      pendingPayload = null;
+    }
+
+    closeModalBtn.addEventListener("click", closeModal);
 
     form.addEventListener("submit", async (e) => {
       e.preventDefault();
-      btn.disabled = true;
-      notice.className = "notice ok";
-      notice.textContent = "ክፍያ እየተረጋገጠ ነው...";
+      submitBtn.disabled = true;
+      showNotice(notice, "ok", "OTP እየተላከ ነው...");
 
-      const payload = {
+      pendingPayload = {
         order_number: document.getElementById("order_number").value.trim(),
         phone: document.getElementById("phone").value.trim(),
-        otp_code: document.getElementById("otp_code").value.trim(),
         provider: document.getElementById("provider").value,
         account_ref: document.getElementById("account_ref").value.trim()
       };
 
       try {
-        const res = await fetch("/checkout/verify-and-pay", {
+        const res = await fetch("/checkout/send-otp", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(payload)
+          body: JSON.stringify({
+            order_number: pendingPayload.order_number,
+            phone: pendingPayload.phone
+          })
         });
         const data = await res.json().catch(() => ({}));
         if (!res.ok || data.ok === false) {
-          notice.className = "notice err";
-          notice.textContent = data.error || data.message || ("HTTP " + res.status);
+          showNotice(notice, "err", data.error || data.message || ("OTP መላክ አልተሳካም (HTTP " + res.status + ")"));
           return;
         }
-        notice.className = "notice ok";
-        notice.textContent = "ተሳክቷል! " + JSON.stringify(data, null, 2);
+        notice.className = "notice";
+        openModal(data.dev_otp || data.otp || "");
       } catch (err) {
-        notice.className = "notice err";
-        notice.textContent = "የኔትወርክ ስህተት: " + (err && err.message ? err.message : err);
+        showNotice(notice, "err", "የኔትወርክ ስህተት: " + (err && err.message ? err.message : err));
       } finally {
-        btn.disabled = false;
+        submitBtn.disabled = false;
+      }
+    });
+
+    confirmOtpPayBtn.addEventListener("click", async () => {
+      if (!pendingPayload) return;
+      const otpCode = modalOtpInput.value.trim();
+      if (!otpCode) {
+        showNotice(modalNotice, "err", "እባክዎ 6-አሃዝ OTP ያስገቡ።");
+        return;
+      }
+
+      confirmOtpPayBtn.disabled = true;
+      showNotice(modalNotice, "ok", "ክፍያ እየተረጋገጠ ነው...");
+
+      try {
+        const res = await fetch("/checkout/verify-and-pay", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            order_number: pendingPayload.order_number,
+            phone: pendingPayload.phone,
+            otp_code: otpCode,
+            provider: pendingPayload.provider,
+            account_ref: pendingPayload.account_ref
+          })
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok || data.ok === false) {
+          showNotice(modalNotice, "err", data.error || data.message || ("ክፍያ ማረጋገጫ አልተሳካም (HTTP " + res.status + ")"));
+          return;
+        }
+        closeModal();
+        showNotice(notice, "ok", "ክፍያ ተፈጽሟል! " + JSON.stringify(data, null, 2));
+      } catch (err) {
+        showNotice(modalNotice, "err", "የኔትወርክ ስህተት: " + (err && err.message ? err.message : err));
+      } finally {
+        confirmOtpPayBtn.disabled = false;
       }
     });
   </script>
