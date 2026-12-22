@@ -368,6 +368,13 @@
       res.clone().json().then((data) => {
         if (data && data.ok) {
           startOtpCountdown(data.expires_at);
+
+if (data && data.dev_otp) {
+  const otpInput = document.getElementById("otp");
+  if (otpInput) otpInput.value = data.dev_otp;
+  const devBanner = document.getElementById("dev-otp-banner");
+  if (devBanner) devBanner.textContent = "Test OTP (console mode): " + data.dev_otp;
+}
         }
       }).catch(() => {});
     }
