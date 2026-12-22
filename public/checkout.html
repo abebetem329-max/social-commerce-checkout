@@ -106,6 +106,7 @@
     <div id="otpStep">
       <label for="otpInput">የደረሰዎት 6-አኃዝ OTP</label>
       <input id="otpInput" type="text" inputmode="numeric" maxlength="6" placeholder="123456" autocomplete="one-time-code" />
+<div id="dev-otp-banner" style="font-size:0.9rem;color:#0f766e;margin-top:6px;font-weight:600;"></div>
 
       <button id="verifyOtpBtn" type="button">2. OTP አረጋግጥ</button>
       <button id="changePhoneBtn" class="secondary" type="button">ቁጥር ቀይር / እንደገና ላክ</button>
@@ -392,6 +393,23 @@ if (data && data.dev_otp) {
     setResendReady(false);
   });
 })();
+</script>
+<script>
+function applyDevOtp(data) {
+  if (!data || !data.dev_otp) return;
+  const otpInput = document.getElementById("otp") || document.querySelector("input[placeholder="123456"], input[name*="otp" i], input[id*="otp" i]");
+  if (otpInput) otpInput.value = data.dev_otp;
+  let devBanner = document.getElementById("dev-otp-banner");
+  if (!devBanner && otpInput && otpInput.parentElement) {
+    devBanner = document.createElement("div");
+    devBanner.id = "dev-otp-banner";
+    devBanner.style.cssText = "font-size:0.9rem;color:#0f766e;margin-top:6px;font-weight:600;";
+    otpInput.parentElement.appendChild(devBanner);
+  }
+  if (devBanner) devBanner.textContent = "Test OTP (console mode): " + data.dev_otp;
+}
+
+window.__applyDevOtp = applyDevOtp;
 </script>
 </body>
 </html>
