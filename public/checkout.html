@@ -114,6 +114,18 @@
     padding: 0 !important;
   }
 </style>
+<style id="__cleanStepVisibility">
+  #__forceEscrowPanelOnVerify { display: none !important; }
+  #otpStep,
+  #otp2Step,
+  [data-step="otp2"],
+  #__payStepPanel,
+  #payStep,
+  #paymentStep,
+  #escrowPanel {
+    display: none;
+  }
+</style>
 </head>
 <body>
   <main class="card">
@@ -743,30 +755,39 @@ window.__applyDevOtp = applyDevOtp;
   });
 })();
 </script>
-<script id="__forceEscrowPanelOnVerify">
+
+<script id="__cleanEscrowTransition">
 (function () {
-  function revealEscrowPanel() {
-    const candidates = [
+  function getEscrowPanels() {
+    return [
       document.getElementById("__payStepPanel"),
       document.getElementById("payStep"),
       document.getElementById("paymentStep"),
       document.getElementById("escrowPanel"),
       document.querySelector('[id*="escrow" i], [id*="payment-step" i], [data-step="payment"]')
     ].filter(Boolean);
+  }
 
-    for (const el of candidates) {
+  function hideOtpSteps() {
+    ["otpStep", "otp2Step"].forEach((id) => {
+      const el = document.getElementById(id);
+      if (el) el.style.display = "none";
+    });
+    document.querySelectorAll('[data-step="otp2"]').forEach((el) => {
+      el.style.display = "none";
+    });
+  }
+
+  function showEscrowPanel() {
+    const panels = getEscrowPanels();
+    panels.forEach((el) => {
       el.style.display = "block";
       el.classList.remove("hidden", "d-none");
-    }
-
+    });
     if (typeof window.__openPaymentStep === "function") {
       try { window.__openPaymentStep(); } catch (_) {}
     }
-
-    const otpStep = document.getElementById("otpStep");
-    if (otpStep && candidates.length) {
-      otpStep.style.display = "none";
-    }
+    if (panels.length) hideOtpSteps();
   }
 
   const origFetch = window.fetch.bind(window);
@@ -774,22 +795,16 @@ window.__applyDevOtp = applyDevOtp;
     const res = await origFetch(...args);
     const url = typeof args[0] === "string" ? args[0] : (args[0] && args[0].url) || "";
     if (url.includes("/checkout/verify-otp") && res.ok) {
-      const clone = res.clone();
-      const data = await clone.json().catch(() => ({}));
+      const data = await res.clone().json().catch(() => ({}));
       if (data.ok !== false && data.verified !== false) {
-        setTimeout(revealEscrowPanel, 150);
+        setTimeout(showEscrowPanel, 150);
       }
     }
     return res;
   };
 
   window.addEventListener("DOMContentLoaded", () => {
-    const cells = Array.from(document.querySelectorAll("#otp-table input, .otp-digit"));
-    const raw = document.getElementById("otpInput");
-    if (raw && cells.length && raw.value) {
-      const digits = raw.value.replace(/\D/g, "").slice(0, cells.length).split("");
-      digits.forEach((d, i) => { cells[i].value = d; });
-    }
+    hideOtpSteps();
   });
 })();
 </script>
