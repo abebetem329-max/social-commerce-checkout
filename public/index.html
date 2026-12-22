@@ -265,7 +265,8 @@
           return;
         }
         closeModal();
-        showNotice(notice, "ok", "ክፍያ ተፈጽሟል! " + JSON.stringify(d, null, 2));
+        const ref = d && d.payment && d.payment.tx_ref ? " (Ref: " + d.payment.tx_ref + ")" : "";
+        showNotice(notice, "ok", "ክፍያ ተፈጽሟል!" + ref);
       } catch (err) {
         showNotice(modalNotice, "err", "የኔትወርክ ስህተት: " + (err.message || err));
       } finally {
