@@ -611,5 +611,86 @@ window.__applyDevOtp = applyDevOtp;
   });
 })();
 </script>
+<script id="__cleanVerifyOtpHandler">
+(function () {
+  function readOtpCode() {
+    const cells = Array.from(document.querySelectorAll("#otp-table input, .otp-digit, input[maxlength='1']"));
+    const joined = cells.map((el) => (el.value || "").trim()).join("");
+    if (joined.length === 6) return joined;
+    const inp = document.getElementById("otpInput") || document.getElementById("__otpCodeInput");
+    if (inp && inp.value.trim()) return inp.value.trim();
+    const banner = document.body.innerText.match(/Test OTP[^:]*:\s*(\d{6})/i);
+    return banner ? banner[1] : "";
+  }
+
+  window.addEventListener("DOMContentLoaded", () => {
+    const btn = document.getElementById("verifyOtpBtn");
+    if (!btn || btn.dataset.verifyBound === "1") return;
+    btn.dataset.verifyBound = "1";
+
+    btn.addEventListener("click", async (e) => {
+      e.preventDefault();
+      e.stopImmediatePropagation();
+
+      const order_number = (document.getElementById("orderNumber")?.value || window.__currentOrderNumber || "").trim();
+      const phone = (document.getElementById("phone")?.value || window.__currentPhone || "").trim();
+      const otp = readOtpCode();
+      const noticeEl = document.getElementById("notice");
+
+      if (!order_number || !phone || otp.length < 4) {
+        if (noticeEl) {
+          noticeEl.className = "notice err";
+          noticeEl.textContent = "የ6-አሃዝ OTP ኮድ ያስገቡ።";
+        }
+        return;
+      }
+
+      btn.disabled = true;
+      if (noticeEl) {
+        noticeEl.className = "notice ok";
+        noticeEl.textContent = "OTP እየተረጋገጠ ነው...";
+      }
+
+      try {
+        const res = await fetch("/checkout/verify-otp", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ order_number, phone, otp })
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok || data.ok === false || data.verified === false) {
+          if (noticeEl) {
+            noticeEl.className = "notice err";
+            noticeEl.textContent = data.error || data.message || ("HTTP " + res.status);
+          }
+          return;
+        }
+
+        window.__lastVerifiedOtp = otp;
+        window.__currentOrderNumber = order_number;
+        window.__currentPhone = phone;
+
+        if (noticeEl) {
+          noticeEl.className = "notice ok";
+          noticeEl.textContent = "OTP ተረጋግጧል! ወደ Escrow ክፍያ እየተሸጋገረ ነው...";
+        }
+
+        if (typeof window.__afterOtpVerified === "function") {
+          window.__afterOtpVerified({ order_number, phone, otp_code: otp });
+        } else if (typeof window.__openPaymentStep === "function") {
+          window.__openPaymentStep();
+        }
+      } catch (err) {
+        if (noticeEl) {
+          noticeEl.className = "notice err";
+          noticeEl.textContent = "የኔትወርክ ስህተት: " + (err && err.message ? err.message : err);
+        }
+      } finally {
+        btn.disabled = false;
+      }
+    }, true);
+  });
+})();
+</script>
 </body>
 </html>
