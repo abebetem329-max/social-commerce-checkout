@@ -21,12 +21,20 @@
     .notice.ok { display: block; background: #dcfce7; color: #14532d; }
     .notice.err { display: block; background: #fee2e2; color: #7f1d1d; }
 
-    /* OTP-only top-up modal */
     .modal-backdrop { position: fixed; inset: 0; background: rgba(15,23,42,.55); display: none; align-items: center; justify-content: center; padding: 16px; z-index: 999; }
     .modal-backdrop.open { display: flex; }
     .modal { width: 100%; max-width: 400px; background: #fff; border-radius: 14px; padding: 22px; box-shadow: 0 18px 40px rgba(15,23,42,.25); }
     .modal h2 { margin: 0 0 6px; font-size: 1.15rem; color: #0f5132; }
     .console-otp { margin: 10px 0 12px; padding: 10px 12px; border-radius: 8px; background: #f0fdf4; border: 1px solid #86efac; color: #14532d; font-weight: 700; font-size: .95rem; }
+
+    /* 6-cell OTP grid */
+    .otp-grid { display: grid; grid-template-columns: repeat(6, 1fr); gap: 8px; margin: 8px 0 12px; }
+    .otp-cell {
+      width: 100%; height: 48px; padding: 0; text-align: center;
+      font-size: 1.25rem; font-weight: 700; border: 1.5px solid #94a3b8;
+      border-radius: 10px; background: #f8fafc; color: #0f172a;
+    }
+    .otp-cell:focus { outline: none; border-color: #0f766e; background: #fff; box-shadow: 0 0 0 3px rgba(15,118,110,.15); }
   </style>
 </head>
 <body>
@@ -64,11 +72,17 @@
   <div id="otpModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="otpTitle">
     <div class="modal">
       <h2 id="otpTitle">OTP ማረጋገጫ</h2>
-      <p class="sub" style="margin-bottom:8px;">ከconsole የመጣውን OTP አረጋግጠው ክፍያውን ያጠናቅቁ።</p>
+      <p class="sub" style="margin-bottom:8px;">ከconsole የመጣውን 6-አሃዝ OTP በፍርግርጉ አረጋግጠው ክፍያውን ያጠናቅቁ።</p>
       <div id="consoleOtpBox" class="console-otp">Console OTP: —</div>
 
-      <label for="modalOtpInput">6-አሃዝ OTP ኮድ</label>
-      <input id="modalOtpInput" inputmode="numeric" maxlength="6" placeholder="123456" />
+      <div class="otp-grid" id="otpGrid" aria-label="6-አሃዝ OTP ፍርግርግ">
+        <input class="otp-cell" inputmode="numeric" maxlength="1" aria-label="OTP 1" />
+        <input class="otp-cell" inputmode="numeric" maxlength="1" aria-label="OTP 2" />
+        <input class="otp-cell" inputmode="numeric" maxlength="1" aria-label="OTP 3" />
+        <input class="otp-cell" inputmode="numeric" maxlength="1" aria-label="OTP 4" />
+        <input class="otp-cell" inputmode="numeric" maxlength="1" aria-label="OTP 5" />
+        <input class="otp-cell" inputmode="numeric" maxlength="1" aria-label="OTP 6" />
+      </div>
 
       <button id="confirmOtpPayBtn" type="button">OTP አረጋግጥ እና ክፍያ ፈጽም</button>
       <button id="closeModalBtn" class="secondary" type="button">ሰርዝ</button>
@@ -125,12 +139,43 @@
 
     const otpModal = document.getElementById("otpModal");
     const consoleOtpBox = document.getElementById("consoleOtpBox");
-    const modalOtpInput = document.getElementById("modalOtpInput");
+    const cells = Array.from(document.querySelectorAll("#otpGrid .otp-cell"));
     const confirmOtpPayBtn = document.getElementById("confirmOtpPayBtn");
     const closeModalBtn = document.getElementById("closeModalBtn");
     const modalNotice = document.getElementById("modalNotice");
 
     let pendingCheckout = null;
+
+    function getOtpCode() {
+      return cells.map((c) => c.value.replace(/\D/g, "")).join("");
+    }
+
+    function setOtpCode(code) {
+      const digits = String(code || "").replace(/\D/g, "").slice(0, 6).split("");
+      cells.forEach((cell, i) => { cell.value = digits[i] || ""; });
+    }
+
+    cells.forEach((cell, idx) => {
+      cell.addEventListener("input", () => {
+        cell.value = cell.value.replace(/\D/g, "").slice(0, 1);
+        if (cell.value && idx < cells.length - 1) cells[idx + 1].focus();
+      });
+      cell.addEventListener("keydown", (e) => {
+        if (e.key === "Backspace" && !cell.value && idx > 0) {
+          cells[idx - 1].focus();
+        }
+      });
+      cell.addEventListener("paste", (e) => {
+        const text = (e.clipboardData || window.clipboardData).getData("text") || "";
+        const digits = text.replace(/\D/g, "").slice(0, 6);
+        if (digits.length > 1) {
+          e.preventDefault();
+          setOtpCode(digits);
+          const next = cells[Math.min(digits.length, cells.length - 1)];
+          if (next) next.focus();
+        }
+      });
+    });
 
     function showNotice(el, type, msg) {
       el.className = "notice " + type;
@@ -142,13 +187,13 @@
       modalNotice.textContent = "";
       if (devOtp) {
         consoleOtpBox.textContent = "Console OTP: " + devOtp;
-        modalOtpInput.value = String(devOtp);
+        setOtpCode(devOtp);
       } else {
         consoleOtpBox.textContent = "Console OTP: በRender Logs ይመልከቱ";
-        modalOtpInput.value = "";
+        setOtpCode("");
       }
       otpModal.classList.add("open");
-      modalOtpInput.focus();
+      cells[0].focus();
     }
 
     function closeModal() {
@@ -194,9 +239,9 @@
 
     confirmOtpPayBtn.addEventListener("click", async () => {
       if (!pendingCheckout) return;
-      const otpCode = modalOtpInput.value.trim();
-      if (!otpCode) {
-        showNotice(modalNotice, "err", "6-አሃዝ OTP ያስገቡ።");
+      const otpCode = getOtpCode();
+      if (otpCode.length < 6) {
+        showNotice(modalNotice, "err", "6-አሃዝ OTP በፍርግርጉ ያስገቡ።");
         return;
       }
       confirmOtpPayBtn.disabled = true;
