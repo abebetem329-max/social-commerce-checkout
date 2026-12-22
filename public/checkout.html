@@ -171,11 +171,15 @@
     }
 
     function openOtpStep() {
-      phoneStep.style.display = 'none';
-      otpStep.style.display = 'block';
-      otpEl.value = '';
+    if (typeof phoneStep !== "undefined" && phoneStep) phoneStep.style.display = "none";
+    if (typeof otpStep !== "undefined" && otpStep) otpStep.style.display = "block";
+    if (typeof otpEl !== "undefined" && otpEl) {
+      otpEl.value = "";
       otpEl.focus();
     }
+    const firstCell = document.querySelector("#otp-table input, .otp-digit");
+    if (firstCell) firstCell.focus();
+  }
 
     function openPhoneStep() {
       otpStep.style.display = 'none';
@@ -606,6 +610,44 @@ window.__applyDevOtp = applyDevOtp;
   if (new URLSearchParams(location.search).get("verified") === "1") {
     window.addEventListener("DOMContentLoaded", ensurePayPanel);
   }
+})();
+</script>
+<script>
+(function () {
+  if (window.__boundSendOtpFallback) return;
+  window.__boundSendOtpFallback = true;
+  window.addEventListener("DOMContentLoaded", () => {
+    const btn = document.getElementById("sendOtpBtn");
+    if (!btn || btn.dataset.otpBound === "1") return;
+    btn.dataset.otpBound = "1";
+    btn.addEventListener("click", async () => {
+      if (btn.dataset.handling === "1") return;
+      const orderInput = document.getElementById("orderNumber");
+      const phoneInput = document.getElementById("phone");
+      const order_number = (orderInput && orderInput.value || "").trim();
+      const phone = (phoneInput && phoneInput.value || "").trim();
+      if (!order_number || !phone) return;
+      btn.dataset.handling = "1";
+      btn.disabled = true;
+      try {
+        const res = await fetch("/checkout/send-otp", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ order_number, phone })
+        });
+        const data = await res.json().catch(() => ({}));
+        if (typeof showNotice === "function") {
+          showNotice(res.ok ? "ok" : "err", data.message || data.error || ("HTTP " + res.status));
+        }
+        if (res.ok && typeof openOtpStep === "function") openOtpStep();
+      } catch (e) {
+        if (typeof showNotice === "function") showNotice("err", "የኔትወርክ ስህተት: " + (e.message || e));
+      } finally {
+        btn.disabled = false;
+        btn.dataset.handling = "0";
+      }
+    }, true);
+  });
 })();
 </script>
 </body>
