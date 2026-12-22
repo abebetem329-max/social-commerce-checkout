@@ -314,12 +314,17 @@
     setTimeout(() => {
       debugEl.classList.add('fade-out-msg');
       setTimeout(() => {
-        if (/send-otp HTTP 200/i.test(debugEl.textContent || '')) {
+        if (/send-otp/i.test(debugEl.textContent || '')) {
           debugEl.textContent = '';
+        }
+        const statusEl = document.getElementById('status') || document.getElementById('msg') || document.querySelector('.status, .alert, .msg');
+        if (statusEl && /otp/i.test(statusEl.textContent || '')) {
+          statusEl.classList.add('fade-out-msg');
+          setTimeout(() => { statusEl.textContent = ''; statusEl.classList.remove('fade-out-msg'); }, 450);
         }
         debugEl.classList.remove('fade-out-msg');
       }, 500);
-    }, 2200);
+    }, 1200);
   }
 
   const origFetch = window.fetch.bind(window);
