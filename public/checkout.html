@@ -187,7 +187,7 @@
 
       try {
         const { res, data, rawText } = await postJson('/checkout/send-otp', { order_number, phone });
-        debugEl.textContent = `send-otp HTTP ${res.status}: ${rawText.slice(0, 180)}`;
+        // hidden debug: debugEl.textContent = `res.status}: ${rawText.slice(0, 180)}`;
 
         const failed = !res.ok || data.ok === false || Boolean(data.error);
         if (failed) {
