@@ -285,6 +285,50 @@ app.post("/checkout/release-escrow", async (req, res) => {
     ",
       [orderId]
     );
+
+    await client.query(
+      "UPDATE orders SET order_status = 'delivered' WHERE id = const payRes = await client.query(
+      `UPDATE payments
+         SET status = 'RELEASED_TO_VENDOR'
+         WHERE order_id = $1 AND status = 'HELD'
+         RETURNING id, amount, tx_ref, status`,
+      [orderId]
+    );
+    if (payRes.rowCount === 0) {
+      await client.query("ROLLBACK");
+      return res.status(400).json({ error: "ሊለቀቅ የሚችል (held) ክፍያ አልተገኘም" });
+    }
+
+    await client.query(
+      `UPDATE orders SET order_status = 'delivered' WHERE id = $1`,
+      [orderId]
+    );
+
+    
+    await client.query(
+      "UPDATE orders SET order_status = 'RELEASED' WHERE id = const payRes = await client.query(
+      `UPDATE payments
+         SET status = 'RELEASED_TO_VENDOR'
+         WHERE order_id = $1 AND status = 'HELD'
+         RETURNING id, amount, tx_ref, status`,
+      [orderId]
+    );
+    if (payRes.rowCount === 0) {
+      await client.query("ROLLBACK");
+      return res.status(400).json({ error: "ሊለቀቅ የሚችል (held) ክፍያ አልተገኘም" });
+    }
+
+    await client.query(
+      `UPDATE orders SET order_status = 'delivered' WHERE id = $1`,
+      [orderId]
+    );
+
+    ",
+      [orderId]
+    );
+",
+      [orderId]
+    );
 await client.query("COMMIT");
     return res.json({ ok: true, order_number, payment: payRes.rows[0] });
   } catch (err) {
