@@ -558,5 +558,80 @@ window.__applyDevOtp = applyDevOtp;
   };
 })();
 </script>
+<script id="__restoreSendOtpNow">
+(function () {
+  function openOtpUi(message) {
+    document.body.classList.add("otp-sent");
+    ["otpStep", "otp2Step"].forEach((id) => {
+      const el = document.getElementById(id);
+      if (el) {
+        el.style.display = "block";
+        el.classList.remove("hidden", "d-none");
+      }
+    });
+    const notice = document.getElementById("notice");
+    if (notice && message) {
+      notice.className = "notice ok";
+      notice.textContent = message;
+    }
+    const firstDigit = document.querySelector("#otp-table input, .otp-digit");
+    if (firstDigit) firstDigit.focus();
+  }
+
+  window.addEventListener("DOMContentLoaded", () => {
+    const btn = document.getElementById("sendOtpBtn");
+    if (!btn) return;
+
+    btn.addEventListener("click", async (e) => {
+      e.preventDefault();
+      e.stopImmediatePropagation();
+
+      const orderEl = document.getElementById("orderNumber");
+      const phoneEl = document.getElementById("phone");
+      const noticeEl = document.getElementById("notice");
+      const order_number = (orderEl && orderEl.value || "").trim();
+      const phone = (phoneEl && phoneEl.value || "").trim();
+
+      if (!order_number || !phone) {
+        if (noticeEl) {
+          noticeEl.className = "notice err";
+          noticeEl.textContent = "የትዕዛዝ ቁጥር እና ስልክ ያስገቡ።";
+        }
+        return;
+      }
+
+      btn.disabled = true;
+      if (noticeEl) {
+        noticeEl.className = "notice ok";
+        noticeEl.textContent = "OTP እየተላከ ነው...";
+      }
+
+      try {
+        const res = await fetch("/checkout/send-otp", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ order_number, phone })
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok || data.ok === false) {
+          if (noticeEl) {
+            noticeEl.className = "notice err";
+            noticeEl.textContent = data.error || data.message || ("HTTP " + res.status);
+          }
+          return;
+        }
+        openOtpUi(data.message || "OTP ተልኳል።");
+      } catch (err) {
+        if (noticeEl) {
+          noticeEl.className = "notice err";
+          noticeEl.textContent = "የኔትወርክ ስህተት: " + (err && err.message ? err.message : err);
+        }
+      } finally {
+        btn.disabled = false;
+      }
+    }, true);
+  });
+})();
+</script>
 </body>
 </html>
