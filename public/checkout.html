@@ -493,5 +493,88 @@ window.__applyDevOtp = applyDevOtp;
   });
 })();
 </script>
+<script>
+(function () {
+  function ensurePayPanel() {
+    if (document.getElementById("__payStepPanel")) return document.getElementById("__payStepPanel");
+    const params = new URLSearchParams(location.search);
+    const orderId = params.get("order_id") || window.__currentOrderId || "";
+    const orderNo = params.get("order_number") || window.__currentOrderNumber || "";
+    const phone = params.get("phone") || window.__currentPhone || "";
+
+    const panel = document.createElement("div");
+    panel.id = "__payStepPanel";
+    panel.style.cssText = "margin:14px 0;padding:16px;border-radius:12px;border:1px solid #10b981;background:#f0fdf4;";
+    panel.innerHTML = `
+      <div style="font-weight:700;color:#065f46;margin-bottom:8px;">OTP ተረጋግጧል — የክፍያ ሂደት</div>
+      <div style="font-size:0.9rem;color:#064e3b;margin-bottom:10px;">${orderNo ? "ትዕዛዝ #" + orderNo : "ክፍያውን ያጠናቅቁ"}</div>
+      <label style="display:block;font-size:0.85rem;margin-bottom:4px;">Provider</label>
+      <select id="__payProvider" style="width:100%;padding:10px;margin-bottom:10px;border-radius:8px;border:1px solid #cbd5e1;">
+        <option value="telebirr">Telebirr</option>
+        <option value="cbe">CBE</option>
+        <option value="chapa">Chapa</option>
+      </select>
+      <label style="display:block;font-size:0.85rem;margin-bottom:4px;">Account / Reference</label>
+      <input id="__payRef" type="text" placeholder="09... ወይም TXN ref" style="width:100%;padding:10px;margin-bottom:12px;border-radius:8px;border:1px solid #cbd5e1;" />
+      <button id="__paySubmitBtn" type="button" style="width:100%;padding:12px;border:0;border-radius:8px;background:#047857;color:#fff;font-weight:700;">ክፍያ አረጋግጥ (Escrow)</button>
+      <div id="__payStatus" style="margin-top:10px;font-size:0.9rem;"></div>
+    `;
+
+    const otpTable = document.getElementById("otp-table");
+    if (otpTable) otpTable.style.display = "none";
+    document.querySelectorAll("button").forEach((btn) => {
+      if (/OTP|ላክ|አረጋግጥ/i.test(btn.textContent || "") && btn.id !== "__paySubmitBtn") {
+        btn.style.display = "none";
+      }
+    });
+
+    (document.querySelector("main") || document.body).appendChild(panel);
+
+    document.getElementById("__paySubmitBtn").addEventListener("click", async () => {
+      const statusEl = document.getElementById("__payStatus");
+      const provider = document.getElementById("__payProvider").value;
+      const account_ref = document.getElementById("__payRef").value.trim();
+      statusEl.textContent = "ክፍያ እየተረጋገጠ ነው...";
+      try {
+        const res = await fetch("/checkout/verify-and-pay", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ order_id: orderId, order_number: orderNo, phone, provider, account_ref })
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) {
+          statusEl.style.color = "#b91c1c";
+          statusEl.textContent = data.error || data.message || ("HTTP " + res.status);
+          return;
+        }
+        statusEl.style.color = "#065f46";
+        statusEl.textContent = "ክፍያ ተሳክቷል! Escrow ሁኔታ: " + (data.payment?.escrow_status || "HELD");
+      } catch (e) {
+        statusEl.style.color = "#b91c1c";
+        statusEl.textContent = e.message;
+      }
+    });
+    return panel;
+  }
+
+  window.__openPaymentStep = ensurePayPanel;
+  const prevAfter = window.__afterOtpVerified;
+  window.__afterOtpVerified = function (payload) {
+    if (payload) {
+      if (payload.order_id) window.__currentOrderId = payload.order_id;
+      if (payload.order_number) window.__currentOrderNumber = payload.order_number;
+      if (payload.phone) window.__currentPhone = payload.phone;
+    }
+    ensurePayPanel();
+    if (typeof prevAfter === "function") {
+      // ቀድሞ redirect የሚያደርግ ከሆነ order_id/phone ይዞ እንዲሄድ
+    }
+  };
+
+  if (new URLSearchParams(location.search).get("verified") === "1") {
+    window.addEventListener("DOMContentLoaded", ensurePayPanel);
+  }
+})();
+</script>
 </body>
 </html>
