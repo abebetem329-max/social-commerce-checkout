@@ -87,20 +87,6 @@
 @keyframes resendPop{from{opacity:0;transform:translateY(4px) scale(.97)}to{opacity:1;transform:translateY(0) scale(1)}}
 
 </style>
-<style id="__otpSpacingStyle">
-  button[id*="send" i], button[id*="otp" i], #sendOtpBtn, #send-otp-btn {
-    margin-bottom: 16px !important;
-  }
-  #dev-otp-banner, [id*="dev-otp" i], [id*="console-otp" i] {
-    margin-top: 14px !important;
-    margin-bottom: 14px !important;
-  }
-  #otp-table {
-    margin-top: 12px !important;
-    margin-bottom: 14px !important;
-  }
-</style>
-
 <style id="__hideRawOtpInputFinal">
   #otpInput,
   #__otpCodeInput,
@@ -113,12 +99,6 @@
     margin: 0 !important;
     padding: 0 !important;
   }
-</style>
-<style id="__finalCheckoutGuardStyle">
-  #__payStepPanel, #payStep, #paymentStep, #escrowPanel,
-  [data-step="payment"], [id*="escrow" i] { display: none; }
-  body:not(.otp-sent) #otp2Step,
-  body:not(.otp-sent) [data-step="otp2"] { display: none !important; }
 </style>
 </head>
 <body>
@@ -511,27 +491,5 @@ window.__applyDevOtp = applyDevOtp;
 })();
 </script>
 
-<script id="__singleEscrowHook">
-(function(){
-  const origFetch = window.fetch.bind(window);
-  window.fetch = async (...args) => {
-    const res = await origFetch(...args);
-    const url = typeof args[0] === "string" ? args[0] : (args[0] && args[0].url) || "";
-    if (url.includes("/checkout/verify-otp") && res.ok) {
-      const data = await res.clone().json().catch(() => ({}));
-      if (data.ok !== false && data.verified !== false) {
-        ["__payStepPanel","payStep","paymentStep","escrowPanel"].forEach((id) => {
-          const el = document.getElementById(id);
-          if (el) { el.style.display = "block"; el.classList.remove("hidden","d-none"); }
-        });
-        if (typeof window.__openPaymentStep === "function") {
-          try { window.__openPaymentStep(); } catch (_) {}
-        }
-      }
-    }
-    return res;
-  };
-})();
-</script>
 </body>
 </html>
