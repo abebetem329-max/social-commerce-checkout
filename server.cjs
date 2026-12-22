@@ -82,7 +82,7 @@ app.post('/checkout/send-otp', async (req, res) => {
     });
   } catch (err) {
     console.error(err);
-    return res.status(500).json({ error: 'ክፍያ ማረጋገጫ አልተሳካም', code: err.code, detail: err.message });
+    return res.status(500).json({ ok: false, error: 'OTP መላክ አልተሳካም' });
   }
 });
 
@@ -197,10 +197,10 @@ app.post('/checkout/verify-and-pay', async (req, res) => {
     );
 
     const paymentRes = await client.query(
-      `INSERT INTO payments (order_id, provider, account_ref, amount, escrow_status, paid_at)
-       VALUES ($1, $2, $3, $4, 'held', NOW())
-       RETURNING id, escrow_status, paid_at`,
-      [order.id, provider, account_ref, order.total_amount]
+      `INSERT INTO payments (order_id, provider, tx_ref, amount, status, paid_at)
+         VALUES ($1, $2, $3, $4, 'HELD', NOW())
+         RETURNING id, tx_ref, status, paid_at`,
+      [order.id, provider, `${account_ref}:${order_number}:${Date.now()}`, order.total_amount]
     );
 
     await client.query(
@@ -218,7 +218,7 @@ app.post('/checkout/verify-and-pay', async (req, res) => {
   } catch (err) {
     await client.query('ROLLBACK');
     console.error(err);
-    return res.status(500).json({ error: 'ክፍያ ማረጋገጥ አልተሳካም' });
+    return res.status(500).json({ error: 'ክፍያ ማረጋገጫ አልተሳካም', code: err.code, detail: err.message });
   } finally {
     client.release();
   }
