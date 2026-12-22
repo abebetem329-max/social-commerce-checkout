@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="am">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Social Commerce Escrow Checkout</title>
+  <style>
+    body { font-family: system-ui, sans-serif; background: #f4f7f6; margin: 0; padding: 24px; color: #0f172a; }
+    .card { max-width: 480px; margin: 0 auto; background: #fff; border-radius: 14px; padding: 24px; box-shadow: 0 8px 24px rgba(15,23,42,.08); }
+    h1 { margin: 0 0 8px; font-size: 1.35rem; color: #0f5132; }
+    p.sub { margin: 0 0 18px; color: #475569; font-size: .92rem; }
+    label { display: block; font-size: .85rem; font-weight: 600; margin: 12px 0 5px; }
+    input, select { width: 100%; box-sizing: border-box; padding: 11px 12px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 1rem; }
+    button { width: 100%; margin-top: 18px; padding: 12px; border: 0; border-radius: 9px; background: #0f766e; color: #fff; font-size: 1rem; font-weight: 700; cursor: pointer; }
+    button:disabled { opacity: .6; cursor: not-allowed; }
+    .notice { margin-top: 14px; padding: 12px; border-radius: 8px; font-size: .92rem; display: none; white-space: pre-wrap; }
+    .notice.ok { display: block; background: #dcfce7; color: #14532d; }
+    .notice.err { display: block; background: #fee2e2; color: #7f1d1d; }
+  </style>
+</head>
+<body>
+  <main class="card">
+    <h1>Escrow ክፍያ ማረጋገጫ</h1>
+    <p class="sub">ትዕዛዝ ቁጥር፣ ስልክ፣ OTP እና የክፍያ መለያ በማስገባት በቀጥታ ያረጋግጡ።</p>
+
+    <form id="payForm">
+      <label for="order_number">የትዕዛዝ ቁጥር (Order Number)</label>
+      <input id="order_number" name="order_number" value="ORD-1001" required />
+
+      <label for="phone">ስልክ ቁጥር</label>
+      <input id="phone" name="phone" value="+251954274185" required />
+
+      <label for="otp_code">6-አሃዝ OTP ኮድ</label>
+      <input id="otp_code" name="otp_code" inputmode="numeric" maxlength="6" placeholder="123456" required />
+
+      <label for="provider">የክፍያ አቅራቢ</label>
+      <select id="provider" name="provider">
+        <option value="telebirr">Telebirr</option>
+        <option value="cbe">CBE Birr</option>
+      </select>
+
+      <label for="account_ref">መለያ / ማጣቀሻ (Account Ref)</label>
+      <input id="account_ref" name="account_ref" value="+251954274185" required />
+
+      <button id="submitBtn" type="submit">Verify & Pay</button>
+    </form>
+
+    <div id="notice" class="notice"></div>
+  </main>
+
+  <script>
+    const params = new URLSearchParams(location.search);
+    if (params.get("order_number")) document.getElementById("order_number").value = params.get("order_number");
+    if (params.get("phone")) document.getElementById("phone").value = params.get("phone");
+
+    const form = document.getElementById("payForm");
+    const btn = document.getElementById("submitBtn");
+    const notice = document.getElementById("notice");
+
+    form.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      btn.disabled = true;
+      notice.className = "notice ok";
+      notice.textContent = "ክፍያ እየተረጋገጠ ነው...";
+
+      const payload = {
+        order_number: document.getElementById("order_number").value.trim(),
+        phone: document.getElementById("phone").value.trim(),
+        otp_code: document.getElementById("otp_code").value.trim(),
+        provider: document.getElementById("provider").value,
+        account_ref: document.getElementById("account_ref").value.trim()
+      };
+
+      try {
+        const res = await fetch("/checkout/verify-and-pay", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload)
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok || data.ok === false) {
+          notice.className = "notice err";
+          notice.textContent = data.error || data.message || ("HTTP " + res.status);
+          return;
+        }
+        notice.className = "notice ok";
+        notice.textContent = "ተሳክቷል! " + JSON.stringify(data, null, 2);
+      } catch (err) {
+        notice.className = "notice err";
+        notice.textContent = "የኔትወርክ ስህተት: " + (err && err.message ? err.message : err);
+      } finally {
+        btn.disabled = false;
+      }
+    });
+  </script>
+</body>
+</html>
