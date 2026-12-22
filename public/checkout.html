@@ -523,5 +523,93 @@ window.__applyDevOtp = applyDevOtp;
   });
 })();
 </script>
+<script id="__consoleOtpUi">
+(function () {
+  window.addEventListener("DOMContentLoaded", () => {
+    const sendBtn = document.getElementById("sendOtpBtn");
+    if (!sendBtn) return;
+
+    const anchor = sendBtn.parentElement || document.body;
+    const banner = document.createElement("div");
+    banner.id = "__consoleOtpBanner";
+    banner.style.cssText = "display:none;margin:14px 0;padding:10px 14px;border-radius:10px;background:#fef3c7;border:1px solid #f59e0b;color:#78350f;font-weight:600;font-size:0.9rem;";
+    sendBtn.insertAdjacentElement("afterend", banner);
+
+    let box = document.getElementById("__otpVerifyBox");
+    if (!box) {
+      box = document.createElement("div");
+      box.id = "__otpVerifyBox";
+      box.style.cssText = "margin:14px 0;padding:14px;border-radius:12px;border:1px solid #cbd5e1;background:#f8fafc;";
+      box.innerHTML = `
+        <label style="display:block;font-size:0.85rem;font-weight:600;margin-bottom:6px;">የ6-አሃዝ OTP ኮድ</label>
+        <input id="__otpCodeInput" type="text" inputmode="numeric" maxlength="6" placeholder="123456"
+          style="width:100%;padding:11px;border-radius:8px;border:1px solid #94a3b8;font-size:1.1rem;letter-spacing:0.25em;text-align:center;margin-bottom:10px;" />
+        <button id="__verifyOtpBtn" type="button"
+          style="width:100%;padding:11px;border:0;border-radius:8px;background:#0f766e;color:#fff;font-weight:700;">2. OTP አረጋግጥ</button>
+        <div id="__verifyOtpMsg" style="margin-top:8px;font-size:0.88rem;"></div>
+      `;
+      banner.insertAdjacentElement("afterend", box);
+    }
+
+    const origFetch = window.fetch.bind(window);
+    window.fetch = async (...args) => {
+      const res = await origFetch(...args);
+      const url = typeof args[0] === "string" ? args[0] : (args[0] && args[0].url) || "";
+      if (url.includes("/checkout/send-otp")) {
+        const clone = res.clone();
+        const data = await clone.json().catch(() => ({}));
+        const code = data.dev_otp || data.otp_code || data.otp || "";
+        banner.style.display = "block";
+        banner.textContent = code
+          ? "Console OTP: " + code
+          : (data.message || "OTP ተልኳል — ኮዱን ከRender Logs ይመልከቱ።");
+        const inp = document.getElementById("__otpCodeInput");
+        if (inp) inp.focus();
+      }
+      return res;
+    };
+
+    document.getElementById("__verifyOtpBtn").addEventListener("click", async () => {
+      const order_number = (document.getElementById("orderNumber")?.value || "").trim();
+      const phone = (document.getElementById("phone")?.value || "").trim();
+      const otp = (document.getElementById("__otpCodeInput")?.value || "").trim();
+      const msgEl = document.getElementById("__verifyOtpMsg");
+      if (!otp) {
+        msgEl.style.color = "#b91c1c";
+        msgEl.textContent = "የ6-አሃዝ OTP ያስገቡ።";
+        return;
+      }
+      msgEl.style.color = "#334155";
+      msgEl.textContent = "እየተረጋገጠ ነው...";
+      try {
+        const res = await fetch("/checkout/verify-otp", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ order_number, phone, otp })
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok || data.ok === false || data.verified === false) {
+          msgEl.style.color = "#b91c1c";
+          msgEl.textContent = data.error || data.message || ("HTTP " + res.status);
+          return;
+        }
+        window.__lastVerifiedOtp = otp;
+        window.__currentOrderNumber = order_number;
+        window.__currentPhone = phone;
+        msgEl.style.color = "#065f46";
+        msgEl.textContent = "OTP ተረጋግጧል! ወደ ክፍያ እየተሸጋገረ ነው...";
+        if (typeof window.__afterOtpVerified === "function") {
+          window.__afterOtpVerified({ order_number, phone, otp_code: otp });
+        } else if (typeof window.__openPaymentStep === "function") {
+          window.__openPaymentStep();
+        }
+      } catch (e) {
+        msgEl.style.color = "#b91c1c";
+        msgEl.textContent = e.message || String(e);
+      }
+    });
+  });
+})();
+</script>
 </body>
 </html>
