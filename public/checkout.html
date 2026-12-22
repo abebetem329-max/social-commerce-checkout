@@ -87,6 +87,19 @@
 @keyframes resendPop{from{opacity:0;transform:translateY(4px) scale(.97)}to{opacity:1;transform:translateY(0) scale(1)}}
 
 </style>
+<style id="__otpSpacingStyle">
+  button[id*="send" i], button[id*="otp" i], #sendOtpBtn, #send-otp-btn {
+    margin-bottom: 16px !important;
+  }
+  #dev-otp-banner, [id*="dev-otp" i], [id*="console-otp" i] {
+    margin-top: 14px !important;
+    margin-bottom: 14px !important;
+  }
+  #otp-table {
+    margin-top: 12px !important;
+    margin-bottom: 14px !important;
+  }
+</style>
 </head>
 <body>
   <main class="card">
@@ -204,16 +217,18 @@
         if (failed) {
           return showNotice('err', data.error || data.message || `OTP መላክ አልተሳካም (HTTP ${res.status})`);
         }
-      window.__lastVerifiedOtp = otp;
+      const verifiedCode = (typeof otp === "string" && otp) ? otp : "";
+      window.__lastVerifiedOtp = verifiedCode;
       window.__currentOrderNumber = order_number || window.__currentOrderNumber || "";
       window.__currentPhone = phone || window.__currentPhone || "";
       if (typeof window.__afterOtpVerified === "function") {
         window.__afterOtpVerified({
           order_number: data.order_number || order_number,
           phone: data.phone || phone,
-          otp_code: otp
+          otp_code: verifiedCode
         });
       }
+}
 
         openOtpStep();
         showNotice('ok', data.message || 'OTP ተልኳል። የ6-አኃዝ ኮዱን ከታች ያስገቡ።');
