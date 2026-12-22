@@ -17,9 +17,10 @@
     button { width: 100%; margin-top: 14px; padding: 12px; border: 0; border-radius: 9px; background: #0f766e; color: #fff; font-size: 1rem; font-weight: 700; cursor: pointer; }
     button.secondary { background: #e2e8f0; color: #0f172a; margin-top: 8px; }
     button:disabled { opacity: .6; cursor: not-allowed; }
-    .notice { margin-top: 12px; padding: 11px; border-radius: 8px; font-size: .9rem; display: none; white-space: pre-wrap; }
-    .notice.ok { display: block; background: #dcfce7; color: #14532d; }
-    .notice.err { display: block; background: #fee2e2; color: #7f1d1d; }
+    .notice { margin-top: 12px; padding: 11px; border-radius: 8px; font-size: .9rem; display: none; white-space: pre-wrap; transition: opacity .25s ease; }
+    .notice.ok { display: block; opacity: 1; background: #dcfce7; color: #14532d; font-weight: 700; }
+    .notice.err { display: block; opacity: 1; background: #fee2e2; color: #7f1d1d; }
+    .notice.hide { opacity: 0; }
 
     .modal-backdrop { position: fixed; inset: 0; background: rgba(15,23,42,.55); display: none; align-items: center; justify-content: center; padding: 16px; z-index: 999; }
     .modal-backdrop.open { display: flex; }
@@ -27,7 +28,6 @@
     .modal h2 { margin: 0 0 6px; font-size: 1.15rem; color: #0f5132; }
     .console-otp { margin: 10px 0 12px; padding: 10px 12px; border-radius: 8px; background: #f0fdf4; border: 1px solid #86efac; color: #14532d; font-weight: 700; font-size: .95rem; }
 
-    /* 6-cell OTP grid */
     .otp-grid { display: grid; grid-template-columns: repeat(6, 1fr); gap: 8px; margin: 8px 0 12px; }
     .otp-cell {
       width: 100%; height: 48px; padding: 0; text-align: center;
@@ -145,6 +145,34 @@
     const modalNotice = document.getElementById("modalNotice");
 
     let pendingCheckout = null;
+    let noticeTimer = null;
+
+    function clearNotice(el) {
+      if (noticeTimer) {
+        clearTimeout(noticeTimer);
+        noticeTimer = null;
+      }
+      el.className = "notice";
+      el.textContent = "";
+    }
+
+    function showNotice(el, type, msg, autoDismissMs = 0) {
+      if (noticeTimer) {
+        clearTimeout(noticeTimer);
+        noticeTimer = null;
+      }
+      el.className = "notice " + type;
+      el.textContent = msg;
+      if (autoDismissMs > 0) {
+        noticeTimer = setTimeout(() => {
+          el.classList.add("hide");
+          setTimeout(() => {
+            el.className = "notice";
+            el.textContent = "";
+          }, 250);
+        }, autoDismissMs);
+      }
+    }
 
     function getOtpCode() {
       return cells.map((c) => c.value.replace(/\D/g, "")).join("");
@@ -177,14 +205,8 @@
       });
     });
 
-    function showNotice(el, type, msg) {
-      el.className = "notice " + type;
-      el.textContent = msg;
-    }
-
     function openOtpModal(devOtp) {
-      modalNotice.className = "notice";
-      modalNotice.textContent = "";
+      clearNotice(modalNotice);
       if (devOtp) {
         consoleOtpBox.textContent = "Console OTP: " + devOtp;
         setOtpCode(devOtp);
@@ -228,7 +250,7 @@
           showNotice(notice, "err", d.error || d.message || ("HTTP " + res.status));
           return;
         }
-        notice.className = "notice";
+        clearNotice(notice);
         openOtpModal(d.dev_otp || d.otp || "");
       } catch (err) {
         showNotice(notice, "err", "የኔትወርክ ስህተት: " + (err.message || err));
@@ -265,8 +287,7 @@
           return;
         }
         closeModal();
-        const ref = d && d.payment && d.payment.tx_ref ? " (Ref: " + d.payment.tx_ref + ")" : "";
-        showNotice(notice, "ok", "ክፍያ ተፈጽሟል!" + ref);
+        showNotice(notice, "ok", "ክፍያ ተፈጽሟል!", 1000);
       } catch (err) {
         showNotice(modalNotice, "err", "የኔትወርክ ስህተት: " + (err.message || err));
       } finally {
