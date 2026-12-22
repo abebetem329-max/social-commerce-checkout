@@ -5,46 +5,55 @@
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Social Commerce Escrow Checkout</title>
   <style>
-    body { font-family: system-ui, sans-serif; background: #f4f7f6; margin: 0; padding: 24px; color: #0f172a; }
-    .card { max-width: 480px; margin: 0 auto; background: #fff; border-radius: 14px; padding: 24px; box-shadow: 0 8px 24px rgba(15,23,42,.08); }
-    h1 { margin: 0 0 8px; font-size: 1.35rem; color: #0f5132; }
-    p.sub { margin: 0 0 16px; color: #475569; font-size: .92rem; }
-    .order-box { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 10px; padding: 12px 14px; margin-bottom: 16px; }
+    body { font-family: system-ui, sans-serif; background: #f4f7f6; margin: 0; padding: 20px; color: #0f172a; }
+    .card { max-width: 480px; margin: 0 auto; background: #fff; border-radius: 14px; padding: 22px; box-shadow: 0 8px 24px rgba(15,23,42,.08); }
+    h1 { margin: 0 0 6px; font-size: 1.35rem; color: #0f5132; }
+    p.sub { margin: 0 0 14px; color: #475569; font-size: .92rem; }
+    .order-box { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 10px; padding: 12px 14px; margin-bottom: 14px; }
     .order-row { display: flex; justify-content: space-between; font-size: .92rem; margin: 4px 0; }
-    .order-row strong { color: #0f172a; }
     .amount-badge { font-weight: 800; color: #0f766e; }
-    label { display: block; font-size: .85rem; font-weight: 600; margin: 12px 0 5px; }
+    label { display: block; font-size: .85rem; font-weight: 600; margin: 10px 0 4px; }
     input, select { width: 100%; box-sizing: border-box; padding: 11px 12px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 1rem; }
-    button { width: 100%; margin-top: 18px; padding: 12px; border: 0; border-radius: 9px; background: #0f766e; color: #fff; font-size: 1rem; font-weight: 700; cursor: pointer; }
-    button.secondary { background: #e2e8f0; color: #0f172a; margin-top: 10px; }
+    button { width: 100%; margin-top: 14px; padding: 12px; border: 0; border-radius: 9px; background: #0f766e; color: #fff; font-size: 1rem; font-weight: 700; cursor: pointer; }
+    button.secondary { background: #e2e8f0; color: #0f172a; margin-top: 8px; }
     button:disabled { opacity: .6; cursor: not-allowed; }
-    .notice { margin-top: 14px; padding: 12px; border-radius: 8px; font-size: .92rem; display: none; white-space: pre-wrap; }
+    .notice { margin-top: 12px; padding: 11px; border-radius: 8px; font-size: .9rem; display: none; white-space: pre-wrap; }
     .notice.ok { display: block; background: #dcfce7; color: #14532d; }
     .notice.err { display: block; background: #fee2e2; color: #7f1d1d; }
 
+    /* OTP-only top-up modal */
     .modal-backdrop { position: fixed; inset: 0; background: rgba(15,23,42,.55); display: none; align-items: center; justify-content: center; padding: 16px; z-index: 999; }
     .modal-backdrop.open { display: flex; }
-    .modal { width: 100%; max-width: 420px; background: #fff; border-radius: 14px; padding: 22px; box-shadow: 0 18px 40px rgba(15,23,42,.25); }
+    .modal { width: 100%; max-width: 400px; background: #fff; border-radius: 14px; padding: 22px; box-shadow: 0 18px 40px rgba(15,23,42,.25); }
     .modal h2 { margin: 0 0 6px; font-size: 1.15rem; color: #0f5132; }
     .console-otp { margin: 10px 0 12px; padding: 10px 12px; border-radius: 8px; background: #f0fdf4; border: 1px solid #86efac; color: #14532d; font-weight: 700; font-size: .95rem; }
   </style>
 </head>
 <body>
   <main class="card">
-    <h1>Escrow ክፍያ ማረጋገጫ</h1>
-    <p class="sub">Verify & Pay ሲጫኑ OTP ይላካል፤ በEscrow Top-Up መስኮት ውስጥ OTP እና የክፍያ መረጃ አረጋግጠው ይክፈሉ።</p>
+    <h1>Escrow ክፍያ</h1>
+    <p class="sub">ስልክ እና የክፍያ ዘዴ ካስገቡ በኋላ Verify & Pay ሲጫኑ የOTP ማረጋገጫ Top-Up ይመጣል።</p>
 
-    <section class="order-box" aria-label="የትዕዛዝ ዝርዝር">
+    <section class="order-box">
       <div class="order-row"><span>የእቃው ዓይነት</span><strong id="itemSummary">ORD-1001 Escrow ትዕዛዝ</strong></div>
       <div class="order-row"><span>የብር መጠን</span><strong id="amountSummary" class="amount-badge">1,500.00 ብር</strong></div>
     </section>
 
     <form id="payForm">
-      <label for="order_number">የትዕዛዝ ቁጥር (Order Number)</label>
-      <input id="order_number" name="order_number" value="ORD-1001" required />
+      <label for="order_number">የትዕዛዝ ቁጥር</label>
+      <input id="order_number" value="ORD-1001" required />
 
-      <label for="phone">ስልክ ቁጥር</label>
-      <input id="phone" name="phone" value="+251954274185" required />
+      <label for="phone">ስልክ ቁጥር (Phone Number)</label>
+      <input id="phone" value="+251954274185" required />
+
+      <label for="provider">የክፍያ ዘዴ (Payment Method)</label>
+      <select id="provider">
+        <option value="telebirr">Telebirr</option>
+        <option value="cbe">CBE Birr</option>
+      </select>
+
+      <label for="account_ref">የክፍያ መለያ / ማጣቀሻ (Account Ref)</label>
+      <input id="account_ref" value="+251954274185" required />
 
       <button id="submitBtn" type="submit">Verify & Pay</button>
     </form>
@@ -52,28 +61,16 @@
     <div id="notice" class="notice"></div>
   </main>
 
-  <div id="escrowModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="escrowTitle">
+  <div id="otpModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="otpTitle">
     <div class="modal">
-      <h2 id="escrowTitle">Escrow Top-Up ክፍያ</h2>
-      <div class="order-box" style="margin:10px 0;">
-        <div class="order-row"><span>እቃ</span><strong id="modalItem">ORD-1001 Escrow ትዕዛዝ</strong></div>
-        <div class="order-row"><span>መጠን</span><strong id="modalAmount" class="amount-badge">1,500.00 ብር</strong></div>
-      </div>
+      <h2 id="otpTitle">OTP ማረጋገጫ</h2>
+      <p class="sub" style="margin-bottom:8px;">ከconsole የመጣውን OTP አረጋግጠው ክፍያውን ያጠናቅቁ።</p>
       <div id="consoleOtpBox" class="console-otp">Console OTP: —</div>
 
       <label for="modalOtpInput">6-አሃዝ OTP ኮድ</label>
       <input id="modalOtpInput" inputmode="numeric" maxlength="6" placeholder="123456" />
 
-      <label for="modalProvider">የክፍያ አቅራቢ</label>
-      <select id="modalProvider">
-        <option value="telebirr">Telebirr</option>
-        <option value="cbe">CBE Birr</option>
-      </select>
-
-      <label for="modalAccountRef">መለያ / ማጣቀሻ (Account Ref)</label>
-      <input id="modalAccountRef" value="+251954274185" required />
-
-      <button id="confirmEscrowPayBtn" type="button">OTP አረጋግጥ እና Escrow ክፍያ ፈጽም</button>
+      <button id="confirmOtpPayBtn" type="button">OTP አረጋግጥ እና ክፍያ ፈጽም</button>
       <button id="closeModalBtn" class="secondary" type="button">ሰርዝ</button>
       <div id="modalNotice" class="notice"></div>
     </div>
@@ -83,75 +80,66 @@
     const params = new URLSearchParams(location.search);
     const orderInput = document.getElementById("order_number");
     const phoneInput = document.getElementById("phone");
-    const itemSummary = document.getElementById("itemSummary");
-    const amountSummary = document.getElementById("amountSummary");
-    const modalItem = document.getElementById("modalItem");
-    const modalAmount = document.getElementById("modalAmount");
+    const providerInput = document.getElementById("provider");
+    const accountRefInput = document.getElementById("account_ref");
 
     if (params.get("order_number")) orderInput.value = params.get("order_number");
-    if (params.get("phone")) phoneInput.value = params.get("phone");
+    if (params.get("phone")) {
+      phoneInput.value = params.get("phone");
+      accountRefInput.value = params.get("phone");
+    }
 
-    let currentOrderMeta = {
+    let meta = {
       item: params.get("item") || (orderInput.value.trim() + " Escrow ትዕዛዝ"),
-      amountText: params.get("amount") ? (params.get("amount") + " ብር") : "1,500.00 ብር"
+      amount: params.get("amount") ? (params.get("amount") + " ብር") : "1,500.00 ብር"
     };
 
-    function syncOrderSummary() {
+    function syncMeta() {
       const ord = orderInput.value.trim() || "ORD-1001";
-      const itemText = currentOrderMeta.item.startsWith("ORD-") ? currentOrderMeta.item : (ord + " — " + currentOrderMeta.item);
-      itemSummary.textContent = itemText;
-      amountSummary.textContent = currentOrderMeta.amountText;
-      modalItem.textContent = itemText;
-      modalAmount.textContent = currentOrderMeta.amountText;
+      const txt = meta.item.startsWith("ORD-") ? meta.item : (ord + " — " + meta.item);
+      document.getElementById("itemSummary").textContent = txt;
+      document.getElementById("amountSummary").textContent = meta.amount;
     }
 
-    async function loadOrderSummary() {
-      const ord = encodeURIComponent(orderInput.value.trim() || "ORD-1001");
-      syncOrderSummary();
+    async function loadOrder() {
+      syncMeta();
       try {
-        const res = await fetch("/checkout/order/" + ord);
+        const res = await fetch("/checkout/order/" + encodeURIComponent(orderInput.value.trim() || "ORD-1001"));
         if (!res.ok) return;
-        const data = await res.json().catch(() => ({}));
-        const order = data.order || data;
-        if (order && (order.item_name || order.title || order.product_name)) {
-          currentOrderMeta.item = order.item_name || order.title || order.product_name;
+        const d = await res.json().catch(() => ({}));
+        const o = d.order || d;
+        if (o && (o.item_name || o.title || o.product_name)) meta.item = o.item_name || o.title || o.product_name;
+        if (o && (o.total_amount !== undefined || o.amount !== undefined)) {
+          const n = Number(o.total_amount ?? o.amount);
+          if (Number.isFinite(n)) meta.amount = n.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + " ብር";
         }
-        if (order && (order.total_amount !== undefined || order.amount !== undefined)) {
-          const val = Number(order.total_amount ?? order.amount);
-          if (Number.isFinite(val)) currentOrderMeta.amountText = val.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + " ብር";
-        }
-        syncOrderSummary();
+        syncMeta();
       } catch (_) {}
     }
-
-    orderInput.addEventListener("change", loadOrderSummary);
-    loadOrderSummary();
+    orderInput.addEventListener("change", loadOrder);
+    loadOrder();
 
     const form = document.getElementById("payForm");
     const submitBtn = document.getElementById("submitBtn");
     const notice = document.getElementById("notice");
 
-    const escrowModal = document.getElementById("escrowModal");
+    const otpModal = document.getElementById("otpModal");
     const consoleOtpBox = document.getElementById("consoleOtpBox");
     const modalOtpInput = document.getElementById("modalOtpInput");
-    const modalProvider = document.getElementById("modalProvider");
-    const modalAccountRef = document.getElementById("modalAccountRef");
-    const confirmEscrowPayBtn = document.getElementById("confirmEscrowPayBtn");
+    const confirmOtpPayBtn = document.getElementById("confirmOtpPayBtn");
     const closeModalBtn = document.getElementById("closeModalBtn");
     const modalNotice = document.getElementById("modalNotice");
 
-    let pendingOrder = null;
+    let pendingCheckout = null;
 
-    function showNotice(el, type, text) {
+    function showNotice(el, type, msg) {
       el.className = "notice " + type;
-      el.textContent = text;
+      el.textContent = msg;
     }
 
-    function openEscrowModal(devOtp, phoneVal) {
+    function openOtpModal(devOtp) {
       modalNotice.className = "notice";
       modalNotice.textContent = "";
-      syncOrderSummary();
-      modalAccountRef.value = phoneVal || "+251954274185";
       if (devOtp) {
         consoleOtpBox.textContent = "Console OTP: " + devOtp;
         modalOtpInput.value = String(devOtp);
@@ -159,15 +147,14 @@
         consoleOtpBox.textContent = "Console OTP: በRender Logs ይመልከቱ";
         modalOtpInput.value = "";
       }
-      escrowModal.classList.add("open");
+      otpModal.classList.add("open");
       modalOtpInput.focus();
     }
 
     function closeModal() {
-      escrowModal.classList.remove("open");
-      pendingOrder = null;
+      otpModal.classList.remove("open");
+      pendingCheckout = null;
     }
-
     closeModalBtn.addEventListener("click", closeModal);
 
     form.addEventListener("submit", async (e) => {
@@ -175,67 +162,69 @@
       submitBtn.disabled = true;
       showNotice(notice, "ok", "OTP እየተላከ ነው...");
 
-      pendingOrder = {
+      pendingCheckout = {
         order_number: orderInput.value.trim(),
-        phone: phoneInput.value.trim()
+        phone: phoneInput.value.trim(),
+        provider: providerInput.value,
+        account_ref: accountRefInput.value.trim()
       };
 
       try {
         const res = await fetch("/checkout/send-otp", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(pendingOrder)
+          body: JSON.stringify({
+            order_number: pendingCheckout.order_number,
+            phone: pendingCheckout.phone
+          })
         });
-        const data = await res.json().catch(() => ({}));
-        if (!res.ok || data.ok === false) {
-          showNotice(notice, "err", data.error || data.message || ("OTP መላክ አልተሳካም (HTTP " + res.status + ")"));
+        const d = await res.json().catch(() => ({}));
+        if (!res.ok || d.ok === false) {
+          showNotice(notice, "err", d.error || d.message || ("HTTP " + res.status));
           return;
         }
         notice.className = "notice";
-        openEscrowModal(data.dev_otp || data.otp || "", pendingOrder.phone);
+        openOtpModal(d.dev_otp || d.otp || "");
       } catch (err) {
-        showNotice(notice, "err", "የኔትወርክ ስህተት: " + (err && err.message ? err.message : err));
+        showNotice(notice, "err", "የኔትወርክ ስህተት: " + (err.message || err));
       } finally {
         submitBtn.disabled = false;
       }
     });
 
-    confirmEscrowPayBtn.addEventListener("click", async () => {
-      if (!pendingOrder) return;
+    confirmOtpPayBtn.addEventListener("click", async () => {
+      if (!pendingCheckout) return;
       const otpCode = modalOtpInput.value.trim();
-      const accountRef = modalAccountRef.value.trim();
-      if (!otpCode || !accountRef) {
-        showNotice(modalNotice, "err", "እባክዎ 6-አሃዝ OTP እና የክፍያ መለያ ያስገቡ።");
+      if (!otpCode) {
+        showNotice(modalNotice, "err", "6-አሃዝ OTP ያስገቡ።");
         return;
       }
-
-      confirmEscrowPayBtn.disabled = true;
-      showNotice(modalNotice, "ok", "Escrow ክፍያ እየተረጋገጠ ነው...");
+      confirmOtpPayBtn.disabled = true;
+      showNotice(modalNotice, "ok", "ክፍያ እየተረጋገጠ ነው...");
 
       try {
         const res = await fetch("/checkout/verify-and-pay", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
-            order_number: pendingOrder.order_number,
-            phone: pendingOrder.phone,
+            order_number: pendingCheckout.order_number,
+            phone: pendingCheckout.phone,
             otp_code: otpCode,
-            provider: modalProvider.value,
-            account_ref: accountRef
+            provider: pendingCheckout.provider,
+            account_ref: pendingCheckout.account_ref
           })
         });
-        const data = await res.json().catch(() => ({}));
-        if (!res.ok || data.ok === false) {
-          const detail = data.error || data.message || ("HTTP " + res.status);
-          showNotice(modalNotice, "err", "Escrow ክፍያ አልተሳካም: " + detail);
+        const d = await res.json().catch(() => ({}));
+        if (!res.ok || d.ok === false) {
+          showNotice(modalNotice, "err", "አልተሳካም: " + (d.error || d.message || ("HTTP " + res.status)));
           return;
         }
         closeModal();
-        showNotice(notice, "ok", "Escrow ክፍያ ተፈጽሟል! " + JSON.stringify(data, null, 2));
+        showNotice(notice, "ok", "ክፍያ ተፈጽሟል! " + JSON.stringify(d, null, 2));
       } catch (err) {
-        showNotice(modalNotice, "err", "የኔትወርክ ስህተት: " + (err && err.message ? err.message : err));
+        showNotice(modalNotice, "err", "የኔትወርክ ስህተት: " + (err.message || err));
       } finally {
-        confirmEscrowPayBtn.disabled = false;
+        confirmOtpPayBtn.disabled = false;
       }
     });
   </script>
