@@ -44,7 +44,7 @@ app.post('/checkout/send-otp', async (req, res) => {
     const order = orderRes.rows[0];
     const otpCode = String(crypto.randomInt(100000, 999999));
     const otpHash = hashOtp(otpCode);
-    const expiresAt = new Date(Date.now() + 5 * 60 * 1000);
+    const expiresAt = new Date(Date.now() + 1 * 60 * 1000);
 
     await pool.query(
       `INSERT INTO payment_otps (order_id, phone, otp_hash, expires_at)
@@ -57,15 +57,13 @@ app.post('/checkout/send-otp', async (req, res) => {
       `የክፍያ ማረጋገጫ OTP ለ ${order.order_number || order_number} (${order.total_amount} ብር): ${otpCode} (በ5 ደቂቃ ያበቃል)`
     );
 
-    return res.json({
-      ok: true,
-      message: 'OTP ተልኳል።',
-      expires_at: expiresAt
-    }); res.json({
-      ok: true,
-      message: 'OTP ተልኳል።',
-      expires_at: expiresAt
-    }); 
+      const isConsoleMode = (process.env.SMS_PROVIDER || "").trim().toLowerCase() === "console";
+      return res.json({
+        ok: true,
+        message: isConsoleMode ? "OTP generated (console mode)" : "OTP ተልኳል::",
+        expires_at: expiresAt,
+        ...(isConsoleMode ? { dev_otp: otpCode } : {})
+      });
     let smsResult = null;
     try {
       smsResult = await sendSmsOtp(phone, otpCode);
