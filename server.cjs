@@ -218,7 +218,7 @@ app.post('/checkout/verify-and-pay', async (req, res) => {
   } catch (err) {
     await client.query('ROLLBACK');
     console.error(err);
-    return res.status(500).json({ error: 'ክፍያ ማረጋገጫ አልተሳካም', code: err.code, detail: err.message });
+    return res.status(500).json({ error: 'ክፍያ ማረጋገጫ አልተሳካም' });
   } finally {
     client.release();
   }
