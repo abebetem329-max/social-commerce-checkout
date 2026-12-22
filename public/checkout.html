@@ -106,6 +106,17 @@
     <div id="otpStep">
       <label for="otpInput">የደረሰዎት 6-አኃዝ OTP</label>
       <input id="otpInput" type="text" inputmode="numeric" maxlength="6" placeholder="123456" autocomplete="one-time-code" />
+
+<table id="otp-table" role="group" aria-label="6-digit OTP" style="border-collapse:separate;border-spacing:6px;margin:8px 0;width:100%;">
+  <tr>
+    <td><input class="otp-cell" type="text" inputmode="numeric" maxlength="1" autocomplete="one-time-code" style="width:100%;height:46px;text-align:center;font-size:1.2rem;border:1px solid #cbd5e1;border-radius:8px;"></td>
+    <td><input class="otp-cell" type="text" inputmode="numeric" maxlength="1" style="width:100%;height:46px;text-align:center;font-size:1.2rem;border:1px solid #cbd5e1;border-radius:8px;"></td>
+    <td><input class="otp-cell" type="text" inputmode="numeric" maxlength="1" style="width:100%;height:46px;text-align:center;font-size:1.2rem;border:1px solid #cbd5e1;border-radius:8px;"></td>
+    <td><input class="otp-cell" type="text" inputmode="numeric" maxlength="1" style="width:100%;height:46px;text-align:center;font-size:1.2rem;border:1px solid #cbd5e1;border-radius:8px;"></td>
+    <td><input class="otp-cell" type="text" inputmode="numeric" maxlength="1" style="width:100%;height:46px;text-align:center;font-size:1.2rem;border:1px solid #cbd5e1;border-radius:8px;"></td>
+    <td><input class="otp-cell" type="text" inputmode="numeric" maxlength="1" style="width:100%;height:46px;text-align:center;font-size:1.2rem;border:1px solid #cbd5e1;border-radius:8px;"></td>
+  </tr>
+</table>
 <div id="dev-otp-banner" style="font-size:0.9rem;color:#0f766e;margin-top:6px;font-weight:600;"></div>
 
       <button id="verifyOtpBtn" type="button">2. OTP አረጋግጥ</button>
@@ -410,6 +421,56 @@ function applyDevOtp(data) {
 }
 
 window.__applyDevOtp = applyDevOtp;
+</script>
+
+<script>
+(function () {
+  const cells = Array.from(document.querySelectorAll("#otp-table .otp-cell"));
+  if (!cells.length) return;
+  const hiddenOtp = document.getElementById("otp") || document.querySelector("input[placeholder=\"123456\"]");
+  if (hiddenOtp) hiddenOtp.style.display = "none";
+
+  function syncHidden() {
+    const code = cells.map(c => c.value.replace(/\D/g, "")).join("").slice(0, 6);
+    if (hiddenOtp) {
+      hiddenOtp.value = code;
+      hiddenOtp.dispatchEvent(new Event("input", { bubbles: true }));
+    }
+    return code;
+  }
+
+  cells.forEach((cell, idx) => {
+    cell.addEventListener("input", () => {
+      cell.value = cell.value.replace(/\D/g, "").slice(0, 1);
+      if (cell.value && idx < cells.length - 1) cells[idx + 1].focus();
+      syncHidden();
+    });
+    cell.addEventListener("keydown", (e) => {
+      if (e.key === "Backspace" && !cell.value && idx > 0) {
+        cells[idx - 1].focus();
+      }
+    });
+    cell.addEventListener("paste", (e) => {
+      const txt = (e.clipboardData || window.clipboardData).getData("text").replace(/\D/g, "").slice(0, 6);
+      if (!txt) return;
+      e.preventDefault();
+      txt.split("").forEach((ch, i) => { if (cells[i]) cells[i].value = ch; });
+      const next = Math.min(txt.length, cells.length - 1);
+      cells[next].focus();
+      syncHidden();
+    });
+  });
+
+  const prevApply = window.__applyDevOtp;
+  window.__applyDevOtp = function (data) {
+    if (typeof prevApply === "function") prevApply(data);
+    if (data && data.dev_otp) {
+      const code = String(data.dev_otp).replace(/\D/g, "").slice(0, 6);
+      code.split("").forEach((ch, i) => { if (cells[i]) cells[i].value = ch; });
+      syncHidden();
+    }
+  };
+})();
 </script>
 </body>
 </html>
