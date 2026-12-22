@@ -100,6 +100,28 @@
     margin-bottom: 14px !important;
   }
 </style>
+<style id="__singleOtpGridStyle">
+  #otpInput,
+  label[for="otpInput"],
+  input[placeholder="123456"] {
+    display: none !important;
+  }
+  #otp-table {
+    display: flex !important;
+    justify-content: center;
+    gap: 8px;
+    margin: 14px 0 18px !important;
+  }
+  #otp-table input,
+  .otp-digit {
+    width: 44px !important;
+    height: 48px !important;
+    text-align: center !important;
+    font-size: 1.2rem !important;
+    font-weight: 700 !important;
+    border-radius: 10px !important;
+  }
+</style>
 </head>
 <body>
   <main class="card">
@@ -689,6 +711,43 @@ window.__applyDevOtp = applyDevOtp;
         btn.disabled = false;
       }
     }, true);
+  });
+})();
+</script>
+<script id="__syncOtpGridToInput">
+(function () {
+  window.addEventListener("DOMContentLoaded", () => {
+    const raw = document.getElementById("otpInput");
+    const cells = Array.from(document.querySelectorAll("#otp-table input, .otp-digit"));
+    if (!cells.length) return;
+
+    function sync() {
+      const code = cells.map((c) => (c.value || "").replace(/\D/g, "").slice(0, 1)).join("");
+      if (raw) {
+        raw.value = code;
+        raw.dispatchEvent(new Event("input", { bubbles: true }));
+      }
+      window.__lastVerifiedOtp = code;
+    }
+
+    cells.forEach((cell, idx) => {
+      cell.setAttribute("inputmode", "numeric");
+      cell.setAttribute("maxlength", "1");
+      cell.addEventListener("input", () => {
+        cell.value = (cell.value || "").replace(/\D/g, "").slice(0, 1);
+        if (cell.value && idx < cells.length - 1) cells[idx + 1].focus();
+        sync();
+      });
+      cell.addEventListener("paste", (e) => {
+        const txt = (e.clipboardData?.getData("text") || "").replace(/\D/g, "").slice(0, cells.length);
+        if (!txt) return;
+        e.preventDefault();
+        txt.split("").forEach((ch, i) => {
+          if (cells[i]) cells[i].value = ch;
+        });
+        sync();
+      });
+    });
   });
 })();
 </script>
