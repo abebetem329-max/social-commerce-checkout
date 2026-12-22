@@ -82,7 +82,7 @@ app.post('/checkout/send-otp', async (req, res) => {
     });
   } catch (err) {
     console.error(err);
-    return res.status(500).json({ ok: false, error: 'OTP መላክ አልተሳካም' });
+    return res.status(500).json({ error: 'ክፍያ ማረጋገጫ አልተሳካም', code: err.code, detail: err.message });
   }
 });
 
