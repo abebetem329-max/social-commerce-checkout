@@ -242,183 +242,33 @@ app.post("/checkout/release-escrow", async (req, res) => {
     );
     if (orderRes.rowCount === 0) {
       await client.query("ROLLBACK");
-      return res.status(404).json({ error: "ትዕዛዙ አልተገኘም" });
+      return res.status(404).json({ error: "ትዕዛዝ አልተገኘም" });
     }
     const orderId = orderRes.rows[0].id;
 
     const payRes = await client.query(
       `UPDATE payments
-         SET status = 'RELEASED_TO_VENDOR'
-         WHERE order_id = $1 AND status = 'HELD'
-         RETURNING id, amount, tx_ref, status`,
+       SET status = 'RELEASED_TO_VENDOR'
+       WHERE order_id = $1 AND status = 'HELD'
+       RETURNING id, amount, tx_ref, status`,
       [orderId]
     );
     if (payRes.rowCount === 0) {
       await client.query("ROLLBACK");
-      return res.status(400).json({ error: "ሊለቀቅ የሚችል (held) ክፍያ አልተገኘም" });
+      return res.status(400).json({ error: "ለመልቀቅ የሚችል (HELD) ክፍያ አልተገኘም" });
     }
 
     await client.query(
-      `UPDATE orders SET order_status = 'delivered' WHERE id = $1`,
+      "UPDATE orders SET order_status = 'RELEASED' WHERE id = $1",
       [orderId]
     );
 
-    
-    await client.query(
-      "UPDATE orders SET order_status = 'RELEASED' WHERE id = const payRes = await client.query(
-      `UPDATE payments
-         SET status = 'RELEASED_TO_VENDOR'
-         WHERE order_id = $1 AND status = 'HELD'
-         RETURNING id, amount, tx_ref, status`,
-      [orderId]
-    );
-    if (payRes.rowCount === 0) {
-      await client.query("ROLLBACK");
-      return res.status(400).json({ error: "ሊለቀቅ የሚችል (held) ክፍያ አልተገኘም" });
-    }
-
-    await client.query(
-      `UPDATE orders SET order_status = 'delivered' WHERE id = $1`,
-      [orderId]
-    );
-
-    ",
-      [orderId]
-    );
-
-    await client.query(
-      "UPDATE orders SET order_status = 'delivered' WHERE id = const payRes = await client.query(
-      `UPDATE payments
-         SET status = 'RELEASED_TO_VENDOR'
-         WHERE order_id = $1 AND status = 'HELD'
-         RETURNING id, amount, tx_ref, status`,
-      [orderId]
-    );
-    if (payRes.rowCount === 0) {
-      await client.query("ROLLBACK");
-      return res.status(400).json({ error: "ሊለቀቅ የሚችል (held) ክፍያ አልተገኘም" });
-    }
-
-    await client.query(
-      `UPDATE orders SET order_status = 'delivered' WHERE id = $1`,
-      [orderId]
-    );
-
-    
-    await client.query(
-      "UPDATE orders SET order_status = 'RELEASED' WHERE id = const payRes = await client.query(
-      `UPDATE payments
-         SET status = 'RELEASED_TO_VENDOR'
-         WHERE order_id = $1 AND status = 'HELD'
-         RETURNING id, amount, tx_ref, status`,
-      [orderId]
-    );
-    if (payRes.rowCount === 0) {
-      await client.query("ROLLBACK");
-      return res.status(400).json({ error: "ሊለቀቅ የሚችል (held) ክፍያ አልተገኘም" });
-    }
-
-    await client.query(
-      `UPDATE orders SET order_status = 'delivered' WHERE id = $1`,
-      [orderId]
-    );
-
-    ",
-      [orderId]
-    );
-",
-      [orderId]
-    );
-
-    await client.query(
-      "UPDATE orders SET order_status = 'RELEASED' WHERE id = const payRes = await client.query(
-      `UPDATE payments
-         SET status = 'RELEASED_TO_VENDOR'
-         WHERE order_id = $1 AND status = 'HELD'
-         RETURNING id, amount, tx_ref, status`,
-      [orderId]
-    );
-    if (payRes.rowCount === 0) {
-      await client.query("ROLLBACK");
-      return res.status(400).json({ error: "ሊለቀቅ የሚችል (held) ክፍያ አልተገኘም" });
-    }
-
-    await client.query(
-      `UPDATE orders SET order_status = 'delivered' WHERE id = $1`,
-      [orderId]
-    );
-
-    
-    await client.query(
-      "UPDATE orders SET order_status = 'RELEASED' WHERE id = const payRes = await client.query(
-      `UPDATE payments
-         SET status = 'RELEASED_TO_VENDOR'
-         WHERE order_id = $1 AND status = 'HELD'
-         RETURNING id, amount, tx_ref, status`,
-      [orderId]
-    );
-    if (payRes.rowCount === 0) {
-      await client.query("ROLLBACK");
-      return res.status(400).json({ error: "ሊለቀቅ የሚችል (held) ክፍያ አልተገኘም" });
-    }
-
-    await client.query(
-      `UPDATE orders SET order_status = 'delivered' WHERE id = $1`,
-      [orderId]
-    );
-
-    ",
-      [orderId]
-    );
-
-    await client.query(
-      "UPDATE orders SET order_status = 'delivered' WHERE id = const payRes = await client.query(
-      `UPDATE payments
-         SET status = 'RELEASED_TO_VENDOR'
-         WHERE order_id = $1 AND status = 'HELD'
-         RETURNING id, amount, tx_ref, status`,
-      [orderId]
-    );
-    if (payRes.rowCount === 0) {
-      await client.query("ROLLBACK");
-      return res.status(400).json({ error: "ሊለቀቅ የሚችል (held) ክፍያ አልተገኘም" });
-    }
-
-    await client.query(
-      `UPDATE orders SET order_status = 'delivered' WHERE id = $1`,
-      [orderId]
-    );
-
-    
-    await client.query(
-      "UPDATE orders SET order_status = 'RELEASED' WHERE id = const payRes = await client.query(
-      `UPDATE payments
-         SET status = 'RELEASED_TO_VENDOR'
-         WHERE order_id = $1 AND status = 'HELD'
-         RETURNING id, amount, tx_ref, status`,
-      [orderId]
-    );
-    if (payRes.rowCount === 0) {
-      await client.query("ROLLBACK");
-      return res.status(400).json({ error: "ሊለቀቅ የሚችል (held) ክፍያ አልተገኘም" });
-    }
-
-    await client.query(
-      `UPDATE orders SET order_status = 'delivered' WHERE id = $1`,
-      [orderId]
-    );
-
-    ",
-      [orderId]
-    );
-",
-      [orderId]
-    );
-",
-      [orderId]
-    );
-await client.query("COMMIT");
-    return res.json({ ok: true, order_number, payment: payRes.rows[0] });
+    await client.query("COMMIT");
+    return res.json({
+      ok: true,
+      order_number,
+      payment: payRes.rows[0],
+    });
   } catch (err) {
     await client.query("ROLLBACK");
     console.error(err);
@@ -427,8 +277,6 @@ await client.query("COMMIT");
     client.release();
   }
 });
-
-// 4) ትዕዛዝ ቢሰረዝ ወይም ችግር ቢኖር Refund ማድረግ
 app.post("/checkout/refund-escrow", async (req, res) => {
   const client = await pool.connect();
   try {
