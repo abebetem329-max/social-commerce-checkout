@@ -204,6 +204,16 @@
         if (failed) {
           return showNotice('err', data.error || data.message || `OTP መላክ አልተሳካም (HTTP ${res.status})`);
         }
+      window.__lastVerifiedOtp = otp;
+      window.__currentOrderNumber = order_number || window.__currentOrderNumber || "";
+      window.__currentPhone = phone || window.__currentPhone || "";
+      if (typeof window.__afterOtpVerified === "function") {
+        window.__afterOtpVerified({
+          order_number: data.order_number || order_number,
+          phone: data.phone || phone,
+          otp_code: otp
+        });
+      }
 
         openOtpStep();
         showNotice('ok', data.message || 'OTP ተልኳል። የ6-አኃዝ ኮዱን ከታች ያስገቡ።');
@@ -539,7 +549,13 @@ window.__applyDevOtp = applyDevOtp;
         const res = await fetch("/checkout/verify-and-pay", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ order_id: orderId, order_number: orderNo, phone, provider, account_ref })
+          body: JSON.stringify({
+            order_number: orderNo || window.__currentOrderNumber || "",
+            phone: phone || window.__currentPhone || "",
+            otp_code: window.__lastVerifiedOtp || "",
+            provider,
+            account_ref
+          })
         });
         const data = await res.json().catch(() => ({}));
         if (!res.ok) {
