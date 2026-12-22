@@ -81,6 +81,11 @@
 .otp-hidden-banner{opacity:0!important;max-height:0!important;padding:0!important;margin:0!important;overflow:hidden!important;border:0!important;transition:opacity .35s ease,max-height .35s ease,padding .35s ease,margin .35s ease}
 .resend-ready{background:#0f766e!important;color:#fff!important;box-shadow:0 0 0 3px rgba(15,118,110,.28),0 0 16px rgba(20,184,166,.65)!important;transform:translateY(-1px);transition:all .25s ease}
 
+
+.resend-hidden{display:none!important;opacity:0;pointer-events:none}
+.resend-reveal{display:inline-flex!important;opacity:1;pointer-events:auto;animation:resendPop .35s ease forwards}
+@keyframes resendPop{from{opacity:0;transform:translateY(4px) scale(.97)}to{opacity:1;transform:translateY(0) scale(1)}}
+
 </style>
 </head>
 <body>
@@ -259,10 +264,12 @@
     if (ready) {
       btn.disabled = false;
       btn.textContent = btn.dataset.baseText;
-      btn.classList.add('resend-ready');
+      btn.classList.remove('resend-hidden');
+      btn.classList.add('resend-ready', 'resend-reveal');
     } else {
       btn.disabled = true;
-      btn.classList.remove('resend-ready');
+      btn.classList.remove('resend-ready', 'resend-reveal');
+      btn.classList.add('resend-hidden');
     }
   }
 
@@ -331,7 +338,8 @@
       timerEl.textContent = formatMmSs(leftMs);
 
       if (btn && leftMs > 0) {
-        btn.textContent = `${baseText} (${Math.ceil(leftMs / 1000)}s)`;
+        btn.classList.add('resend-hidden');
+        btn.classList.remove('resend-ready', 'resend-reveal');
       }
 
       if (leftMs <= 0) {
@@ -371,6 +379,10 @@
     if (btn && /እንደገና|resend/i.test(btn.textContent || '')) {
       btn.classList.remove('resend-ready');
     }
+  });
+
+  document.addEventListener('DOMContentLoaded', () => {
+    setResendReady(false);
   });
 })();
 </script>
