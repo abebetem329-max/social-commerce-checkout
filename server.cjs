@@ -292,8 +292,8 @@ app.post("/checkout/release-escrow", async (req, res) => {
     );
 
     await client.query(
-      "INSERT INTO escrow_events (order_id, note) VALUES ($1, $2)",
-      [orderId, `Released payment #${payRes.rows[0].id} (${payRes.rows[0].amount} ETB) for ${order_number}`]
+      "INSERT INTO escrow_events (order_id, event_type, note) VALUES ($1, $2, $3)",
+      [orderId, "RELEASED_TO_VENDOR", `Released payment #${payRes.rows[0].id} (${payRes.rows[0].amount} ETB) for ${order_number}`]
     );
     await client.query("COMMIT");
     return res.json({
