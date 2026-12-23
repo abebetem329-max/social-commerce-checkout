@@ -3,493 +3,162 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>OTP ማረጋገጫ — Checkout</title>
+  <title>Social Commerce Escrow Checkout</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet" />
   <style>
-    * { box-sizing: border-box; }
-    body {
-      margin: 0;
-      font-family: system-ui, -apple-system, sans-serif;
-      background: #f1f5f9;
-      color: #0f172a;
-      display: flex;
-      justify-content: center;
-      padding: 24px 14px;
-    }
-    .card {
-      width: 100%;
-      max-width: 440px;
-      background: #ffffff;
-      border-radius: 16px;
-      padding: 24px;
-      box-shadow: 0 10px 30px rgba(15, 23, 42, 0.08);
-    }
-    h1 { margin: 0 0 6px; font-size: 20px; }
-    .sub { margin: 0 0 18px; color: #475569; font-size: 14px; }
-    label { display: block; font-size: 13px; font-weight: 600; margin-bottom: 6px; }
-    input {
-      width: 100%;
-      padding: 12px 14px;
-      border: 1px solid #cbd5e1;
-      border-radius: 10px;
-      font-size: 15px;
-      margin-bottom: 14px;
-    }
-    button {
-      width: 100%;
-      padding: 13px 16px;
-      border: 0;
-      border-radius: 10px;
-      font-size: 15px;
-      font-weight: 700;
-      cursor: pointer;
-      background: #0f766e;
-      color: #ffffff;
-    }
-    button.secondary {
-      background: #334155;
-      margin-top: 10px;
-    }
-    button:disabled { opacity: 0.6; cursor: not-allowed; }
-    #otpStep {
-      display: none;
-      margin-top: 18px;
-      padding-top: 18px;
-      border-top: 1px solid #e2e8f0;
-    }
-    .notice {
-      margin-top: 14px;
-      padding: 12px 14px;
-      border-radius: 10px;
-      font-size: 14px;
-      display: none;
-      white-space: pre-wrap;
-    }
-    .notice.ok { display: block; background: #ecfdf5; color: #065f46; border: 1px solid #a7f3d0; }
-    .notice.err { display: block; background: #fef2f2; color: #991b1b; border: 1px solid #fecaca; }
-    .meta { font-size: 12px; color: #64748b; margin-top: 12px; }
-  
-.otp-countdown{margin-top:12px;padding:10px 12px;border-radius:10px;background:#f3f6f5;border:1px solid #d5e2dd;display:none}
-.otp-countdown.active{display:block}
-.otp-countdown-head{display:flex;justify-content:space-between;align-items:center;font-size:13px;font-weight:600;color:#114b3f;margin-bottom:6px}
-.otp-progress-track{width:100%;height:6px;border-radius:999px;background:#dce7e3;overflow:hidden}
-.otp-progress-bar{height:100%;width:100%;background:linear-gradient(90deg,#116452,#1f9d7e);transition:width .25s linear,background-color .3s ease}
-.otp-countdown.warning .otp-progress-bar{background:#c97a16}
-.otp-countdown.expired .otp-progress-bar{background:#b83227}
-.fade-out-msg{opacity:0;transform:translateY(-4px);transition:opacity .45s ease,transform .45s ease}
-
-
-.otp-hidden-banner{opacity:0!important;max-height:0!important;padding:0!important;margin:0!important;overflow:hidden!important;border:0!important;transition:opacity .35s ease,max-height .35s ease,padding .35s ease,margin .35s ease}
-.resend-ready{background:#0f766e!important;color:#fff!important;box-shadow:0 0 0 3px rgba(15,118,110,.28),0 0 16px rgba(20,184,166,.65)!important;transform:translateY(-1px);transition:all .25s ease}
-
-
-.resend-hidden{display:none!important;opacity:0;pointer-events:none}
-.resend-reveal{display:inline-flex!important;opacity:1;pointer-events:auto;animation:resendPop .35s ease forwards}
-@keyframes resendPop{from{opacity:0;transform:translateY(4px) scale(.97)}to{opacity:1;transform:translateY(0) scale(1)}}
-
-</style>
-<style id="__hideRawOtpInputFinal">
-  #otpInput,
-  #__otpCodeInput,
-  input[placeholder="123456"],
-  label[for="otpInput"] {
-    display: none !important;
-    visibility: hidden !important;
-    height: 0 !important;
-    width: 0 !important;
-    margin: 0 !important;
-    padding: 0 !important;
-  }
-</style>
+    body { background-color: #f4f6f9; }
+    .item-img { max-height: 220px; object-fit: cover; border-radius: 10px; }
+    .timeline-item { border-left: 3px solid #0d6efd; padding-left: 12px; margin-bottom: 12px; }
+  </style>
 </head>
 <body>
-  <main class="card">
-    <h1>የክፍያ OTP ማረጋገጫ</h1>
-    <p class="sub">የትዕዛዝ ቁጥር እና ስልክ በማስገባት የ6-አኃዝ ኮድ ያረጋግጡ።</p>
+  <div class="container py-4" style="max-width: 720px;">
+    <h3 class="fw-bold mb-3 text-center">🛡️ Social Commerce Escrow Checkout</h3>
 
-    <div id="phoneStep">
-      <label for="orderNumber">የትዕዛዝ ቁጥር (Order Number)</label>
-      <input id="orderNumber" type="text" value="ORD-1001" autocomplete="off" />
-
-      <label for="phone">የገዢ ስልክ ቁጥር</label>
-      <input id="phone" type="tel" value="+251954274185" autocomplete="tel" />
-
-      <button id="sendOtpBtn" type="button">1. OTP ላክ</button>
+    <!-- Order Lookup / Tracking Card -->
+    <div class="card shadow-sm mb-4">
+      <div class="card-body">
+        <h5 class="card-title mb-3">ትዕዛዝ ፈልግ / ሁኔታ ተመልከት</h5>
+        <div class="input-group">
+          <input type="text" id="orderInput" class="form-control" placeholder="ለምሳሌ: ORD-1001" value="ORD-1001" />
+          <button class="btn btn-primary" onclick="loadOrder()">ፈልግ</button>
+        </div>
+        <div id="statusMsg" class="mt-2 small text-danger"></div>
+      </div>
     </div>
 
-    <div id="otpStep">
-      <label for="otpInput">የደረሰዎት 6-አኃዝ OTP</label>
-      <input id="otpInput" type="text" inputmode="numeric" maxlength="6" placeholder="123456" autocomplete="one-time-code" />
+    <!-- Order Details & Item Snapshot -->
+    <div id="orderCard" class="card shadow-sm d-none">
+      <div class="card-body">
+        <div class="d-flex justify-content-between align-items-center mb-3">
+          <h5 class="mb-0" id="ordNumber"></h5>
+          <span class="badge bg-success fs-6" id="ordStatus"></span>
+        </div>
 
-<table id="otp-table" role="group" aria-label="6-digit OTP" style="border-collapse:separate;border-spacing:6px;margin:8px 0;width:100%;">
-  <tr>
-    <td><input class="otp-cell" type="text" inputmode="numeric" maxlength="1" autocomplete="one-time-code" style="width:100%;height:46px;text-align:center;font-size:1.2rem;border:1px solid #cbd5e1;border-radius:8px;"></td>
-    <td><input class="otp-cell" type="text" inputmode="numeric" maxlength="1" style="width:100%;height:46px;text-align:center;font-size:1.2rem;border:1px solid #cbd5e1;border-radius:8px;"></td>
-    <td><input class="otp-cell" type="text" inputmode="numeric" maxlength="1" style="width:100%;height:46px;text-align:center;font-size:1.2rem;border:1px solid #cbd5e1;border-radius:8px;"></td>
-    <td><input class="otp-cell" type="text" inputmode="numeric" maxlength="1" style="width:100%;height:46px;text-align:center;font-size:1.2rem;border:1px solid #cbd5e1;border-radius:8px;"></td>
-    <td><input class="otp-cell" type="text" inputmode="numeric" maxlength="1" style="width:100%;height:46px;text-align:center;font-size:1.2rem;border:1px solid #cbd5e1;border-radius:8px;"></td>
-    <td><input class="otp-cell" type="text" inputmode="numeric" maxlength="1" style="width:100%;height:46px;text-align:center;font-size:1.2rem;border:1px solid #cbd5e1;border-radius:8px;"></td>
-  </tr>
-</table>
-<div id="dev-otp-banner" style="font-size:0.9rem;color:#0f766e;margin-top:6px;font-weight:600;"></div>
+        <div id="itemSection" class="mb-3 p-3 bg-light rounded d-none">
+          <div class="row g-3 align-items-center">
+            <div class="col-sm-4 text-center" id="itemImgWrap"></div>
+            <div class="col-sm-8">
+              <h6 class="fw-bold mb-1" id="itemTitle"></h6>
+              <p class="mb-1 small text-muted">ብዛት: <span id="itemQty"></span> | መድረሻ: <span id="shipCity"></span></p>
+              <a id="postLink" href="#" target="_blank" class="btn btn-sm btn-outline-secondary mt-1 d-none">የዕቃውን Post እይ</a>
+            </div>
+          </div>
+        </div>
 
-      <button id="verifyOtpBtn" type="button">2. OTP አረጋግጥ</button>
-      <button id="changePhoneBtn" class="secondary" type="button">ቁጥር ቀይር / እንደገና ላክ</button>
+        <ul class="list-group list-group-flush mb-3">
+          <li class="list-group-item d-flex justify-content-between px-0">
+            <span>ጠቅላላ መጠን</span>
+            <strong id="ordAmount"></strong>
+          </li>
+          <li class="list-group-item d-flex justify-content-between px-0">
+            <span>የገዢ ስልክ</span>
+            <span id="buyerPhone"></span>
+          </li>
+        </ul>
+
+        <h6 class="fw-bold mt-4 mb-2">📜 Escrow ታሪክ (Audit Events)</h6>
+        <div id="eventsList"></div>
+
+        <h6 class="fw-bold mt-4 mb-2">💳 ክፍያዎች</h6>
+        <div id="paymentsList"></div>
+      </div>
     </div>
-
-    <div id="notice" class="notice"></div>
-    <div id="debugMeta" class="meta"></div>
-<div id="otpCountdown" class="otp-countdown" aria-live="polite">
-  <div class="otp-countdown-head">
-    <span id="otpCountdownLabel">የOTP ማብቂያ ቆጠራ</span>
-    <span id="otpCountdownTimer">05:00</span>
   </div>
-  <div class="otp-progress-track">
-    <div id="otpCountdownBar" class="otp-progress-bar"></div>
-  </div>
-</div>
-  </main>
 
   <script>
-    const params = new URLSearchParams(window.location.search);
-    const orderEl = document.getElementById('orderNumber');
-    const phoneEl = document.getElementById('phone');
-    const otpEl = document.getElementById('otpInput');
-    const phoneStep = document.getElementById('phoneStep');
-    const otpStep = document.getElementById('otpStep');
-    const sendBtn = document.getElementById('sendOtpBtn');
-    const verifyBtn = document.getElementById('verifyOtpBtn');
-    const changeBtn = document.getElementById('changePhoneBtn');
-    const noticeEl = document.getElementById('notice');
-    const debugEl = document.getElementById('debugMeta');
+    async function loadOrder() {
+      const num = document.getElementById("orderInput").value.trim();
+      const statusMsg = document.getElementById("statusMsg");
+      const orderCard = document.getElementById("orderCard");
+      statusMsg.textContent = "";
+      orderCard.classList.add("d-none");
 
-    if (params.get('order_number')) orderEl.value = params.get('order_number');
-    if (params.get('phone')) phoneEl.value = params.get('phone');
-
-    function showNotice(type, text) {
-      noticeEl.className = 'notice ' + type;
-      noticeEl.textContent = text;
-    }
-
-    function openOtpStep() {
-    if (typeof phoneStep !== "undefined" && phoneStep) phoneStep.style.display = "none";
-    if (typeof otpStep !== "undefined" && otpStep) otpStep.style.display = "block";
-    if (typeof otpEl !== "undefined" && otpEl) {
-      otpEl.value = "";
-      otpEl.focus();
-    }
-    const firstCell = document.querySelector("#otp-table input, .otp-digit");
-    if (firstCell) firstCell.focus();
-  }
-
-    function openPhoneStep() {
-      otpStep.style.display = 'none';
-      phoneStep.style.display = 'block';
-      phoneEl.focus();
-    }
-
-    async function postJson(url, payload) {
-      const res = await fetch(url, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(payload)
-      });
-      const rawText = await res.text();
-      let data = {};
-      try {
-        data = rawText ? JSON.parse(rawText) : {};
-      } catch (_) {
-        data = { raw: rawText };
-      }
-      return { res, data, rawText };
-    }
-
-    sendBtn.addEventListener('click', async () => {
-      const order_number = orderEl.value.trim();
-      const phone = phoneEl.value.trim();
-      if (!order_number || !phone) {
-        return showNotice('err', 'እባክዎ የትዕዛዝ ቁጥር እና ስልክ ያስገቡ።');
-      }
-
-      sendBtn.disabled = true;
-      showNotice('ok', 'OTP እየተላከ ነው...');
-
-      try {
-        const { res, data, rawText } = await postJson('/checkout/send-otp', { order_number, phone });
-        // hidden debug: debugEl.textContent = `res.status}: ${rawText.slice(0, 180)}`;
-
-        const failed = !res.ok || data.ok === false || Boolean(data.error);
-        if (failed) {
-          return showNotice('err', data.error || data.message || `OTP መላክ አልተሳካም (HTTP ${res.status})`);
-        }
-      }
-}
-
-        openOtpStep();
-        showNotice('ok', data.message || 'OTP ተልኳል። የ6-አኃዝ ኮዱን ከታች ያስገቡ።');
-      } catch (err) {
-        showNotice('err', 'የኔትወርክ ስህተት: ' + (err && err.message ? err.message : err));
-      } finally {
-        sendBtn.disabled = false;
-      }
-    });
-
-    verifyBtn.addEventListener('click', async () => {
-      const order_number = orderEl.value.trim();
-      const phone = phoneEl.value.trim();
-      const otp = otpEl.value.trim();
-      if (!otp) {
-        return showNotice('err', 'እባክዎ የደረሰዎትን 6-አኃዝ OTP ያስገቡ።');
-      }
-
-      verifyBtn.disabled = true;
-      showNotice('ok', 'OTP እየተረጋገጠ ነው...');
-
-      try {
-        const { res, data, rawText } = await postJson('/checkout/verify-otp', { order_number, phone, otp });
-        debugEl.textContent = `verify-otp HTTP ${res.status}: ${rawText.slice(0, 180)}`;
-
-        const failed = !res.ok || data.ok === false || data.verified === false || Boolean(data.error);
-        if (failed) {
-          return showNotice('err', data.error || data.message || 'OTP ማረጋገጥ አልተሳካም።');
-        }
-
-        showNotice('ok', 'OTP በተሳካ ሁኔታ ተረጋግጧል! ወደ ክፍያ ማረጋገጫ እየተሸጋገረ ነው...');
-        const nextUrl = new URL(window.location.href);
-        nextUrl.searchParams.set('order_number', order_number);
-        nextUrl.searchParams.set('phone', phone);
-        const verifiedCode = (typeof otp === "string" && otp) ? otp : (window.__lastVerifiedOtp || "");
-      window.__lastVerifiedOtp = verifiedCode;
-      window.__currentOrderNumber = order_number || window.__currentOrderNumber || "";
-      window.__currentPhone = phone || window.__currentPhone || "";
-      if (typeof window.__afterOtpVerified === "function") {
-        window.__afterOtpVerified({
-          order_number: data.order_number || order_number,
-          phone: data.phone || phone,
-          otp_code: verifiedCode
-        });
-      }
-      nextUrl.searchParams.set('otp_verified', '1');
-        setTimeout(() => {
-          window.location.href = nextUrl.toString();
-        }, 900);
-      } catch (err) {
-        showNotice('err', 'የኔትወርክ ስህተት: ' + (err && err.message ? err.message : err));
-      } finally {
-        verifyBtn.disabled = false;
-      }
-    });
-
-    changeBtn.addEventListener('click', () => {
-      openPhoneStep();
-      noticeEl.className = 'notice';
-      noticeEl.textContent = '';
-    });
-  </script>
-<script>
-(() => {
-  const MAX_OTP_MS = 60 * 1000;
-  let otpTimerId = null;
-  let resendTimerId = null;
-
-  function findResendBtn() {
-    return Array.from(document.querySelectorAll('button')).find(
-      (b) => /እንደገና|resend/i.test(b.textContent || '')
-    );
-  }
-
-  function setResendReady(ready) {
-    const btn = findResendBtn();
-    if (!btn) return;
-    if (!btn.dataset.baseText) {
-      btn.dataset.baseText = btn.textContent.replace(/\s*\(\d+s\)\s*$/, '').trim();
-    }
-    if (ready) {
-      btn.disabled = false;
-      btn.textContent = btn.dataset.baseText;
-      btn.classList.remove('resend-hidden');
-      btn.classList.add('resend-ready', 'resend-reveal');
-    } else {
-      btn.disabled = true;
-      btn.classList.remove('resend-ready', 'resend-reveal');
-      btn.classList.add('resend-hidden');
-    }
-  }
-
-  function formatMmSs(ms) {
-    const totalSec = Math.max(0, Math.ceil(ms / 1000));
-    const m = String(Math.floor(totalSec / 60)).padStart(2, '0');
-    const s = String(totalSec % 60).padStart(2, '0');
-    return `${m}:${s}`;
-  }
-
-  function hideSendOtpBannerNow() {
-    const debugEl = document.getElementById('debugMeta');
-    if (debugEl) {
-      debugEl.textContent = '';
-      debugEl.classList.remove('fade-out-msg');
-      debugEl.classList.add('otp-hidden-banner');
-    }
-    const statusEl = document.getElementById('status') || document.getElementById('msg') || document.querySelector('.status, .alert, .msg');
-    if (statusEl && /send-otp|otp/i.test(statusEl.textContent || '')) {
-      statusEl.classList.add('fade-out-msg');
-      setTimeout(() => {
-        statusEl.textContent = '';
-        statusEl.classList.remove('fade-out-msg');
-        statusEl.classList.add('otp-hidden-banner');
-      }, 350);
-    }
-  }
-
-  function scheduleSendOtpHide() {
-    const debugEl = document.getElementById('debugMeta');
-    if (debugEl) {
-      debugEl.classList.remove('otp-hidden-banner', 'fade-out-msg');
-    }
-    setTimeout(() => {
-      if (debugEl) debugEl.classList.add('fade-out-msg');
-      setTimeout(hideSendOtpBannerNow, 380);
-    }, 900);
-  }
-
-  function startOtpCountdown(expiresAtIso) {
-    const box = document.getElementById('otpCountdown');
-    const timerEl = document.getElementById('otpCountdownTimer');
-    const labelEl = document.getElementById('otpCountdownLabel');
-    const barEl = document.getElementById('otpCountdownBar');
-    if (!box || !timerEl || !barEl) return;
-
-    if (otpTimerId) clearInterval(otpTimerId);
-    if (resendTimerId) clearInterval(resendTimerId);
-
-    const serverLeft = expiresAtIso ? (Date.parse(expiresAtIso) - Date.now()) : MAX_OTP_MS;
-    const durationMs = Math.max(5000, Math.min(MAX_OTP_MS, Number.isFinite(serverLeft) ? serverLeft : MAX_OTP_MS));
-    const endMs = Date.now() + durationMs;
-
-    box.classList.add('active');
-    box.classList.remove('warning', 'expired');
-    setResendReady(false);
-
-    const btn = findResendBtn();
-    const baseText = btn ? (btn.dataset.baseText || btn.textContent.trim()) : '';
-    if (btn) btn.dataset.baseText = baseText;
-
-    const tick = () => {
-      const leftMs = Math.max(0, endMs - Date.now());
-      const pct = (leftMs / durationMs) * 100;
-      barEl.style.width = `${pct}%`;
-      timerEl.textContent = formatMmSs(leftMs);
-
-      if (btn && leftMs > 0) {
-        btn.classList.add('resend-hidden');
-        btn.classList.remove('resend-ready', 'resend-reveal');
-      }
-
-      if (leftMs <= 0) {
-        clearInterval(otpTimerId);
-        if (labelEl) labelEl.textContent = 'ቆጠራው አልቋል — እንደገና ይላኩ';
-        box.classList.remove('warning');
-        box.classList.add('expired');
-        setResendReady(true);
+      if (!num) {
+        statusMsg.textContent = "እባክህ የትዕዛዝ ቁጥር አስገባ።";
         return;
       }
 
-      if (labelEl) labelEl.textContent = 'የOTP ማብቂያ ቆጠራ (1 ደቂቃ)';
-      box.classList.toggle('warning', leftMs <= 15000);
-    };
-
-    tick();
-    otpTimerId = setInterval(tick, 200);
-  }
-
-  const origFetch = window.fetch.bind(window);
-  window.fetch = async (...args) => {
-    const res = await origFetch(...args);
-    const url = typeof args[0] === 'string' ? args[0] : (args[0]?.url || '');
-    if (url.includes('/checkout/send-otp') && res.ok) {
-      scheduleSendOtpHide();
-      res.clone().json().then((data) => {
-        if (data && data.ok) {
-          startOtpCountdown(data.expires_at);
-
-if (data && data.dev_otp) {
-  const otpInput = document.getElementById("otp");
-  if (otpInput) otpInput.value = data.dev_otp;
-  const devBanner = document.getElementById("dev-otp-banner");
-  if (devBanner) devBanner.textContent = "Test OTP (console mode): " + data.dev_otp;
-}
+      try {
+        const res = await fetch(`/checkout/order-status/${encodeURIComponent(num)}`);
+        const data = await res.json();
+        if (!res.ok || !data.ok) {
+          statusMsg.textContent = data.error || "ትዕዛዙ አልተገኘም።";
+          return;
         }
-      }).catch(() => {});
-    }
-    return res;
-  };
 
-  document.addEventListener('click', (e) => {
-    const btn = e.target.closest('button');
-    if (btn && /እንደገና|resend/i.test(btn.textContent || '')) {
-      btn.classList.remove('resend-ready');
-    }
-  });
+        const o = data.order;
+        document.getElementById("ordNumber").textContent = o.order_number;
+        document.getElementById("ordStatus").textContent = o.order_status;
+        document.getElementById("ordAmount").textContent = `${o.total_amount} ${o.currency || "ETB"}`;
+        document.getElementById("buyerPhone").textContent = o.buyer_phone || "-";
 
-  document.addEventListener('DOMContentLoaded', () => {
-    setResendReady(false);
-  });
-})();
-</script>
-<script>
-function applyDevOtp(data) {
-  if (!data || !data.dev_otp) return;
-  const otpInput = document.getElementById("otp") || document.querySelector("input[placeholder="123456"], input[name*="otp" i], input[id*="otp" i]");
-  if (otpInput) otpInput.value = data.dev_otp;
-  let devBanner = document.getElementById("dev-otp-banner");
-  if (!devBanner && otpInput && otpInput.parentElement) {
-    devBanner = document.createElement("div");
-    devBanner.id = "dev-otp-banner";
-    devBanner.style.cssText = "font-size:0.9rem;color:#0f766e;margin-top:6px;font-weight:600;";
-    otpInput.parentElement.appendChild(devBanner);
-  }
-  if (devBanner) devBanner.textContent = "Test OTP (console mode): " + data.dev_otp;
-}
+        // Item Snapshot
+        const itemSection = document.getElementById("itemSection");
+        if (o.item_title || o.item_image_url || o.post_url || o.shipping_city) {
+          itemSection.classList.remove("d-none");
+          document.getElementById("itemTitle").textContent = o.item_title || "የዕቃ ስም አልተሞላም";
+          document.getElementById("itemQty").textContent = o.quantity || 1;
+          document.getElementById("shipCity").textContent = o.shipping_city || "-";
 
-window.__applyDevOtp = applyDevOtp;
-</script>
+          const imgWrap = document.getElementById("itemImgWrap");
+          imgWrap.innerHTML = o.item_image_url
+            ? `<img src="${o.item_image_url}" class="img-fluid item-img" alt="Item" />`
+            : `<div class="text-muted small">ፎቶ የለም</div>`;
 
-<script id="__syncOtpGridToInput">
-(function () {
-  window.addEventListener("DOMContentLoaded", () => {
-    const raw = document.getElementById("otpInput");
-    const cells = Array.from(document.querySelectorAll("#otp-table input, .otp-digit"));
-    if (!cells.length) return;
+          const postLink = document.getElementById("postLink");
+          if (o.post_url) {
+            postLink.href = o.post_url;
+            postLink.classList.remove("d-none");
+          } else {
+            postLink.classList.add("d-none");
+          }
+        } else {
+          itemSection.classList.add("d-none");
+        }
 
-    function sync() {
-      const code = cells.map((c) => (c.value || "").replace(/\D/g, "").slice(0, 1)).join("");
-      if (raw) {
-        raw.value = code;
-        raw.dispatchEvent(new Event("input", { bubbles: true }));
+        // Events
+        const eventsList = document.getElementById("eventsList");
+        if (data.events && data.events.length) {
+          eventsList.innerHTML = data.events.map(e => `
+            <div class="timeline-item">
+              <div class="fw-semibold">${e.event_type}</div>
+              <div class="small text-muted">${e.note || ""}</div>
+              <div class="small text-secondary">${new Date(e.created_at).toLocaleString()}</div>
+            </div>
+          `).join("");
+        } else {
+          eventsList.innerHTML = `<p class="text-muted small">ምንም የescrow ታሪክ የለም።</p>`;
+        }
+
+        // Payments
+        const paymentsList = document.getElementById("paymentsList");
+        if (data.payments && data.payments.length) {
+          paymentsList.innerHTML = data.payments.map(p => `
+            <div class="border rounded p-2 mb-2 d-flex justify-content-between align-items-center">
+              <div>
+                <div class="fw-semibold">${p.amount} ETB</div>
+                <div class="small text-muted">${p.tx_ref || ""}</div>
+              </div>
+              <span class="badge bg-primary">${p.status}</span>
+            </div>
+          `).join("");
+        } else {
+          paymentsList.innerHTML = `<p class="text-muted small">ምንም ክፍያ የለም።</p>`;
+        }
+
+        orderCard.classList.remove("d-none");
+      } catch (err) {
+        statusMsg.textContent = "ከserver ጋር መገናኘት አልተቻለም።";
       }
-      window.__lastVerifiedOtp = code;
     }
 
-    cells.forEach((cell, idx) => {
-      cell.setAttribute("inputmode", "numeric");
-      cell.setAttribute("maxlength", "1");
-      cell.addEventListener("input", () => {
-        cell.value = (cell.value || "").replace(/\D/g, "").slice(0, 1);
-        if (cell.value && idx < cells.length - 1) cells[idx + 1].focus();
-        sync();
-      });
-      cell.addEventListener("paste", (e) => {
-        const txt = (e.clipboardData?.getData("text") || "").replace(/\D/g, "").slice(0, cells.length);
-        if (!txt) return;
-        e.preventDefault();
-        txt.split("").forEach((ch, i) => {
-          if (cells[i]) cells[i].value = ch;
-        });
-        sync();
-      });
-    });
-  });
-})();
-</script>
-
+    // Automatically load ORD-1001 or ?order=... on page open
+    const params = new URLSearchParams(window.location.search);
+    if (params.get("order")) {
+      document.getElementById("orderInput").value = params.get("order");
+    }
+    loadOrder();
+  </script>
 </body>
 </html>
