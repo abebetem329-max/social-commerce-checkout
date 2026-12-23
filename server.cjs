@@ -226,6 +226,34 @@ app.post('/checkout/verify-and-pay', async (req, res) => {
 
 
 // 3) እቃው እንደደረሰ Escrow ገንዘቡን ለሻጩ መልቀቅ
+app.get("/checkout/order-status/:order_number", async (req, res) => {
+  try {
+    const { order_number } = req.params;
+    const orderRes = await pool.query(
+      "SELECT id, order_number, store_id, buyer_phone, total_amount, currency, order_status, created_at FROM orders WHERE order_number = $1",
+      [order_number]
+    );
+    if (orderRes.rowCount === 0) return res.status(404).json({ error: "ትዕዛዝ አልተገኘም" });
+    const order = orderRes.rows[0];
+    const payRes = await pool.query(
+      "SELECT id, amount, tx_ref, status, created_at FROM payments WHERE order_id = $1 ORDER BY id DESC",
+      [order.id]
+    );
+    let events = [];
+    try {
+      const evRes = await pool.query(
+        "SELECT id, event_type, meta, created_at FROM escrow_events WHERE order_id = $1 ORDER BY id DESC",
+        [order.id]
+      );
+      events = evRes.rows;
+    } catch (_) { events = []; }
+    return res.json({ ok: true, order, payments: payRes.rows, events });
+  } catch (err) {
+    console.error(err);
+    return res.status(500).json({ error: "የትዕዛዝ ሁኔታ ማምጣት አልተሳካም" });
+  }
+});
+
 app.post("/checkout/release-escrow", async (req, res) => {
   const client = await pool.connect();
   try {
