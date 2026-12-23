@@ -346,6 +346,10 @@ app.post("/checkout/refund-escrow", async (req, res) => {
       [orderId]
     );
 
+    await client.query(
+      "INSERT INTO escrow_events (order_id, event_type, note) VALUES ($1, $2, $3)",
+      [orderId, "REFUNDED_TO_BUYER", `Refunded payment #${payRes.rows[0].id} (${payRes.rows[0].amount} ETB) for ${order_number}`]
+    );
     await client.query("COMMIT");
     return res.json({ ok: true, order_number, payment: payRes.rows[0] });
   } catch (err) {
