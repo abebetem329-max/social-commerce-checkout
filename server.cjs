@@ -242,7 +242,7 @@ app.get("/checkout/order-status/:order_number", async (req, res) => {
     let events = [];
     try {
       const evRes = await pool.query(
-        "SELECT id, event_type, meta, created_at FROM escrow_events WHERE order_id = $1 ORDER BY id DESC",
+        "SELECT id, event_type, note, created_at FROM escrow_events WHERE order_id = $1 ORDER BY id DESC",
         [order.id]
       );
       events = evRes.rows;
@@ -291,6 +291,10 @@ app.post("/checkout/release-escrow", async (req, res) => {
       [orderId]
     );
 
+    await client.query(
+      "INSERT INTO escrow_events (order_id, note) VALUES ($1, $2)",
+      [orderId, `Released payment #${payRes.rows[0].id} (${payRes.rows[0].amount} ETB) for ${order_number}`]
+    );
     await client.query("COMMIT");
     return res.json({
       ok: true,
