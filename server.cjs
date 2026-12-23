@@ -8,6 +8,11 @@ const { sendSms } = require('./sms.cjs');
 const app = express();
 app.use(express.json());
 app.use(express.static(path.join(__dirname, "public")));
+app.get("/", (req, res) => {
+  res.setHeader("Cache-Control", "no-store");
+  res.sendFile(path.join(__dirname, "public", "checkout.html"));
+});
+
 
 function buildPgConfig(rawUrl) {
   const url = new URL(rawUrl);
